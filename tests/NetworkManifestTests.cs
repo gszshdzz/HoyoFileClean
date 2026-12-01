@@ -663,6 +663,36 @@ public sealed class NetworkManifestTests
         Console.WriteLine($"Star Rail sample {selected.MatchingField}: {selected.DownloadSize} bytes, {snapshot.FileCount} files; length, MD5 and parse passed");
     }
 
+    [Theory(Explicit = true)]
+    [InlineData("china", "hyg_cn")]
+    [InlineData("global", "hyg_global")]
+    public async Task OfficialPetitPlanetCatalogAndManifests(string serviceId, string biz)
+    {
+        using HttpClient http = NetworkManifestClient.CreateHttpClient();
+        var network = new NetworkManifestClient(http);
+        var token = TestContext.Current.CancellationToken;
+        NetworkService service = NetworkManifestClient.Services.Single(item => item.Id == serviceId);
+        IReadOnlyList<RemoteGameVersion> games = await network.GetGameVersionsAsync(service, cancellationToken: token);
+        RemoteGameVersion game = Assert.Single(games, item => item.Biz == biz);
+        RemoteManifestCatalog catalog = await network.GetCatalogAsync(game, token);
+        string[] packageNames = catalog.Manifests.Select(manifest => manifest.MatchingField).ToArray();
+        foreach (string requiredPackage in new[] { "en-us", "game", "ja-jp", "ko-kr", "zh-cn" })
+            Assert.Contains(requiredPackage, packageNames);
+        var accumulator = new FileComparer.SnapshotAccumulator();
+        int order = 0;
+        foreach (RemoteManifest manifest in catalog.Manifests)
+        {
+            FileListSnapshot snapshot = await network.ReadAsync(manifest, token);
+            Assert.NotEmpty(snapshot.Files);
+            accumulator.Add(snapshot, order++, token);
+            var samples = manifest.MatchingField == "game"
+                ? snapshot.Files.Keys.Where(path => !path.Contains('/'))
+                : snapshot.Files.Keys.Take(3);
+            TestContext.Current.TestOutputHelper!.WriteLine($"{biz} {manifest.MatchingField}: {snapshot.FileCount} files; {string.Join(", ", samples)}");
+        }
+        Assert.True(accumulator.Build(token).FileCount > 0);
+    }
+
     [Fact(Explicit = true)]
     public async Task OfficialCustomVersion()
     {

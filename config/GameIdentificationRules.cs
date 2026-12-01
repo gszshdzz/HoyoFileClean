@@ -27,6 +27,7 @@ internal static class GameIdentificationRules
             ["exe_hkrpg"] = new(["StarRail.exe"], Meanings: Identity("hkrpg", package: "game")),
             ["exe_nap"] = new(["ZenlessZoneZero.exe"], Meanings: Identity("nap", package: "game")),
             ["exe_bh3"] = new(["BH3.exe"], Meanings: Identity("bh3", package: "game")),
+            ["exe_hyg"] = new(["PetitPlanet.exe"], Meanings: Identity("hyg", package: "game")),
             ["voice_hk4e_cn_zh"] = new(["YuanShen_Data/StreamingAssets/AudioAssets/Chinese/"], Prefix: true, Meanings: Identity("hk4e", "hk4e_cn", "zh-cn")),
             ["voice_hk4e_cn_en"] = new(["YuanShen_Data/StreamingAssets/AudioAssets/English(US)/"], Prefix: true, Meanings: Identity("hk4e", "hk4e_cn", "en-us")),
             ["voice_hk4e_cn_ja"] = new(["YuanShen_Data/StreamingAssets/AudioAssets/Japanese/"], Prefix: true, Meanings: Identity("hk4e", "hk4e_cn", "ja-jp")),
@@ -38,7 +39,11 @@ internal static class GameIdentificationRules
             ["voice_hkrpg_zh"] = new(["StarRail_Data/Persistent/Audio/AudioPackage/Windows/Chinese(PRC)/"], Prefix: true, Meanings: Identity("hkrpg", package: "zh-cn")),
             ["voice_hkrpg_en"] = new(["StarRail_Data/Persistent/Audio/AudioPackage/Windows/English/"], Prefix: true, Meanings: Identity("hkrpg", package: "en-us")),
             ["voice_hkrpg_ja"] = new(["StarRail_Data/Persistent/Audio/AudioPackage/Windows/Japanese/"], Prefix: true, Meanings: Identity("hkrpg", package: "ja-jp")),
-            ["voice_hkrpg_ko"] = new(["StarRail_Data/Persistent/Audio/AudioPackage/Windows/Korean/"], Prefix: true, Meanings: Identity("hkrpg", package: "ko-kr"))
+            ["voice_hkrpg_ko"] = new(["StarRail_Data/Persistent/Audio/AudioPackage/Windows/Korean/"], Prefix: true, Meanings: Identity("hkrpg", package: "ko-kr")),
+            ["voice_hyg_zh"] = new(["PetitPlanet_Data/Persistent/AudioAssets/Windows/Chinese/"], Prefix: true, Meanings: Identity("hyg", package: "zh-cn")),
+            ["voice_hyg_en"] = new(["PetitPlanet_Data/Persistent/AudioAssets/Windows/English(US)/"], Prefix: true, Meanings: Identity("hyg", package: "en-us")),
+            ["voice_hyg_ja"] = new(["PetitPlanet_Data/Persistent/AudioAssets/Windows/Japanese/"], Prefix: true, Meanings: Identity("hyg", package: "ja-jp")),
+            ["voice_hyg_ko"] = new(["PetitPlanet_Data/Persistent/AudioAssets/Windows/Korean/"], Prefix: true, Meanings: Identity("hyg", package: "ko-kr"))
         });
 
     // 只构造适配数据；不引用另一份配置，也不执行匹配。

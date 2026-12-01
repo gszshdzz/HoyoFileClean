@@ -60,6 +60,7 @@
   "FileOperationCommonWarning": "将实际处理明确勾选的文件。清单外不等于无用，请先关闭游戏、更新器和编辑器。",
   "FileOperationWarnings": "额外风险确认：\n\n{0}\n\n是否继续核对最终操作？此处尚未执行文件处理。",
   "FileOperationHiddenWarning": "所选文件中有 {0:N0} 个属于第四步的默认隐藏范围，例如：{1}。这类文件可能是本地版本元信息，与参考清单不同也可能正常；不代表可以移走或删除，处理后可能影响游戏或更新器。",
+  "FileOperationHotDownloadWarning": "所选文件包含 {0} 下的热下载数据。游戏运行或更新时可能会改写这些文件，与参考清单不同也可能正常；移走或删除后可能需要重新下载。",
   "FileOperationRecycleWarning": "系统回收站会把这些文件显示为独立条目，而不是一个清理文件夹；文件较多时会出现大量离散条目，列表不保留原目录结构。Windows 为各条目记录原位置，可通过系统回收站还原；如需直接按目录拖回，请改选“移动”。",
   "FileOperationConfirmation": "即将{0} {1:N0} 个文件，共 {2}。\n{3}{4}请先关闭游戏和更新器。确定继续吗？",
   "FileOperationTargetConfirmation": "目标：{0}\n",

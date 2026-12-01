@@ -6,6 +6,8 @@ GUI 正式扫描前须成功执行“读取游戏并加载预置排除”，未�
 
 `config/GameIdentificationRules.cs` 与 `config/ManifestIdentificationRules.cs` 仅定义识别检测及含义。游戏文件规则独立维护在 `config/GameFileRules.cs`，同样随核心库编译：`ScanDirectories`／`ScanFiles` 排除扫描，`ResultHiddenFiles` 仅默认隐藏结果页文件，不改变扫描或比较。两类规则共用预置身份映射和 `GameIdentifier.GetFilePreset`，不参与身份识别。文件路径均为根目录相对路径、精确匹配、不区分大小写；未知身份不套用。当前四款预置仅隐藏 `pkg_version`，稳定语音元数据正常显示。
 
+`HotDownloadDirectories` 按游戏根目录下的目录匹配所有后代文件，不区分大小写，仅影响最终操作确认，不改变扫描或比较。
+
 ## 检测项内嵌含义
 
 配置只有 `Detections`；每项同时定义检测方式及 `Meanings`，不再有顶层 `Results` 或跨项条件。例如：

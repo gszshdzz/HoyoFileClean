@@ -9,7 +9,7 @@
 | 官方服务 | `config/NetworkServices.cs` | `Id` 唯一；`NameTextId` 引用语言资源；接口 URL 不带查询串，`LauncherId` 独立并统一编码。无默认游戏或包。 |
 | 游戏识别 | `config/GameIdentificationRules.cs` | 候选路径、提取规则及含义，见 [游戏识别](game-identification.md)。 |
 | 清单识别 | `config/ManifestIdentificationRules.cs` | 清单字段特征及含义，见 [manifest 识别](manifest-identification.md)。 |
-| 游戏文件规则 | `config/GameFileRules.cs` | `ScanDirectories`／`ScanFiles` 排除扫描；`ResultHiddenFiles` 只隐藏结果，不改变比较。 |
+| 游戏文件规则 | `config/GameFileRules.cs` | `ScanDirectories`／`ScanFiles` 排除扫描；`ResultHiddenFiles` 只隐藏结果；`HotDownloadDirectories` 只在最终确认时提醒所选目录下的文件，不改变扫描或比较。 |
 | 渠道补充规则 | `config/GameChannelRules.cs` | 先匹配游戏信息，再匹配渠道原值；命中后显示规则内 ID 并追加文件规则，不引用语言适配项，不限制 manifest 匹配。 |
 | 自动获取限制 | `config/AutomaticManifestRules.cs` | 识别不完备的游戏禁用名单，与识别和文件规则分离。 |
 | 运行策略 | `config/Maintenance.cs` | 默认目录、资源上限、超时、连接节拍、线程、刷新和缓冲参数。 |
@@ -40,3 +40,9 @@
 不要为统一风格改变数据契约：例如排除规则允许省略一个数组，但不能两项都缺，拒绝显式 `null`；当前仅支持 MD5，改算法名称不等于支持新算法。平台与路径安全规则不是可随意配置的业务数据。
 
 修改后按 [测试说明](testing.md) 选择相关回归，涉及共用接口时执行所需全量。历史交付保留在 `.scratch/configuration/`、`.scratch/architecture/`，测量与审查见 [文档导航](index.md#研究与历史)，不重复写入当前指南。
+
+## 新游戏适配验证
+
+1. 从现有官方服务查询游戏列表和构建目录，记录各区服的完整 `biz` 与实际包标识。用程序现有流程下载、校验、解析并合并清单，再以清单中的根程序和资源路径作为识别依据。星布谷地可按需运行 `OfficialPetitPlanetCatalogAndManifests`，覆盖 `hyg_cn` 和 `hyg_global` 的官方清单，不下载游戏本体。
+2. 用正式安装目录单独核对版本、区服和预置排除。星布谷地两服共用 `PetitPlanet.exe`，区服和版本从启动器写入的 `config.ini` 读取。`Persistent` 按路径排除 `Sophon`、`Temp`、`versions`、`AssetBundle`、`GenerateAssets`、`iFix`、两个语音语言记录文件及 `AudioAssets/Windows/HotFix.pck`；语音包目录仍参与扫描。选中 `Persistent` 中的文件进行操作时，会提示该目录的热下载数据可能变化。
+3. 验证识别规则能否发现本次比较所需的全部资源包。官方清单说明有哪些包可下载；本地文件可用于发现资源包，包内文件是否齐全由比较结果判断。包体识别规则不完备时维持「网络选择」，详见 [自动获取规则](automatic-manifest.md)。

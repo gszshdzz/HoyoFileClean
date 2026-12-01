@@ -25,6 +25,46 @@ public sealed class GameIdentifierTests
         return path;
     }
 
+    [Theory]
+    [InlineData("hyg_cn")]
+    [InlineData("hyg_global")]
+    public void PetitPlanetUsesInstallerIdentityAndDetectsOnlyPresentPackages(string biz)
+    {
+        Write($"[General]\ngame_version=1.0.0\nuapc={{\"{biz}\":{{}}}}");
+        Write("", "PetitPlanet.exe");
+        string voiceRoot = Directory.CreateDirectory(Path.Combine(root,
+            "PetitPlanet_Data/Persistent/AudioAssets/Windows")).FullName;
+        Directory.CreateDirectory(Path.Combine(voiceRoot, "Chinese"));
+        Directory.CreateDirectory(Path.Combine(voiceRoot, "English(US)"));
+        File.WriteAllText(Path.Combine(voiceRoot, "English(US)/External_US_1.pck"), "");
+
+        GameIdentification result = GameIdentifier.Identify(root, TestContext.Current.CancellationToken);
+
+        Assert.Equal("hyg", Assert.Single(result.Information["game"].Values).RawValue);
+        Assert.Equal(biz, Assert.Single(result.Information["biz"].Values).RawValue);
+        Assert.Equal("1.0.0", Assert.Single(result.Information["version"].Values).RawValue);
+        Assert.Equal(["en-us", "game"], result.Information["package"].Values.Select(value => value.RawValue).Order());
+        Assert.False(GameIdentifier.HasIncompleteRules(result));
+        GameFilePreset preset = Assert.IsType<GameFilePreset>(GameIdentifier.GetFilePreset(result));
+        foreach (string directory in new[] { "PetitPlanet_Data/SDKCaches", "PetitPlanet_Data/webCaches",
+            "PetitPlanet_Data/Persistent/Sophon", "PetitPlanet_Data/Persistent/Temp", "PetitPlanet_Data/Persistent/versions",
+            "PetitPlanet_Data/Persistent/AssetBundle", "PetitPlanet_Data/Persistent/GenerateAssets",
+            "PetitPlanet_Data/Persistent/iFix" })
+        {
+            string path = Directory.CreateDirectory(Path.Combine(root, directory)).FullName;
+            File.WriteAllText(Path.Combine(path, "sample.bin"), "");
+        }
+        Write("", "PetitPlanet_Data/Persistent/audio_lang");
+        Write("", "PetitPlanet_Data/Persistent/AudioLangRecord.txt");
+        Write("", "PetitPlanet_Data/Persistent/AudioAssets/Windows/HotFix.pck");
+        Write("", "PetitPlanet_Data/Persistent/resource.bin");
+        FileListSnapshot scan = DirectoryScanner.Scan(root, preset.ScanDirectories, preset.ScanFiles,
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["PetitPlanet.exe", "PetitPlanet_Data/Persistent/AudioAssets/Windows/English(US)/External_US_1.pck",
+            "PetitPlanet_Data/Persistent/resource.bin"],
+            scan.Files.Keys.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void SampleIdentifiesGameVersionChannelAndPluginWithoutChangingFile()
     {

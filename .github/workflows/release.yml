@@ -8,6 +8,10 @@ on:
         required: true
         default: 'v1.0.0'
         type: string
+      release_message:
+        description: Release message (optional, shown before download information and generated notes)
+        required: false
+        type: string
   push:
     tags:
       - '*.*.*'
@@ -110,9 +114,16 @@ jobs:
       - name: Upload downloads and publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_MESSAGE: ${{ inputs.release_message }}
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $files = @(Get-ChildItem -LiteralPath $env:RELEASE_OUTPUT -File -Filter '*.zip')
-          gh release create $env:RELEASE_TAG @($files.FullName) --repo $env:GITHUB_REPOSITORY --target '${{ github.sha }}' --title $env:RELEASE_TAG --generate-notes --notes 'Windows x64: with-dotnet ZIPs include .NET; smaller ZIPs require .NET 10. Each ZIP includes project and third-party licenses.'
+          $notes = 'Windows x64: with-dotnet ZIPs include .NET; smaller ZIPs require .NET 10. Each ZIP includes project and third-party licenses.'
+          if (![string]::IsNullOrWhiteSpace($env:RELEASE_MESSAGE)) {
+            $notes = "$($env:RELEASE_MESSAGE)`n`n$notes"
+          }
+          $notesPath = Join-Path $env:RUNNER_TEMP 'hoyofileclean-release-notes.md'
+          Set-Content -LiteralPath $notesPath -Value $notes -Encoding utf8 -NoNewline
+          gh release create $env:RELEASE_TAG @($files.FullName) --repo $env:GITHUB_REPOSITORY --target '${{ github.sha }}' --title $env:RELEASE_TAG --generate-notes --notes-file $notesPath
           "Release: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:RELEASE_TAG" >> $env:GITHUB_STEP_SUMMARY

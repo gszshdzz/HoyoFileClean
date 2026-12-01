@@ -10,4 +10,7 @@ public sealed record GameIdentification(IReadOnlyDictionary<string, string> Dete
     IReadOnlyDictionary<string, IdentifiedInformation> Information);
 
 public sealed record GameFilePreset(IReadOnlyList<string> ScanDirectories,
-    IReadOnlyList<string> ScanFiles, IReadOnlyList<string>? ResultHiddenFiles = null);
+    IReadOnlyList<string> ScanFiles, IReadOnlyList<string>? ResultHiddenFiles = null)
+{
+    public IReadOnlyList<string> HotDownloadDirectories { get; init; } = [];
+}

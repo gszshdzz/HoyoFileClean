@@ -353,6 +353,42 @@ public sealed class FileOperationPanelTests
         Assert.Equal("local metadata", File.ReadAllText(Path.Combine(root, "pkg_version")));
     });
 
+    [Theory]
+    [InlineData("exe_hyg", "PetitPlanet", "Persistent", true)]
+    [InlineData("exe_hyg", "PetitPlanet", "PersistentBackup", false)]
+    [InlineData("exe_hkrpg", "StarRail", "Persistent", true)]
+    [InlineData("exe_hk4e_cn", "YuanShen", "Persistent", true)]
+    [InlineData("exe_hk4e_global", "GenshinImpact", "Persistent", true)]
+    [InlineData("exe_nap", "ZenlessZoneZero", "Persistent", true)]
+    public void SelectedFilesWarnOnlyInsideConfiguredHotDownloadDirectories(
+        string detection, string executable, string folder, bool shouldWarn) => OnSta(() =>
+    {
+        string root = NewRoot(), reference = NewRoot();
+        string relative = $"{executable}_Data/{folder}/resource.bin";
+        string path = Path.Combine(root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "resource");
+        var session = new WizardSession();
+        session.AcceptGame(DirectoryScanner.Scan(root), root, GameIdentifier.FromDetections(
+            new Dictionary<string, string> { [detection] = executable + ".exe" }));
+        session.AcceptReference(DirectoryScanner.Scan(reference));
+        session.AcceptComparison(FileComparer.Compare(session.Game!, session.Reference!));
+        session.Select(relative, true);
+        var prompts = new List<string>();
+        using var panel = new FileOperationPanel(session, message => { prompts.Add(message); return prompts.Count == 1; });
+        int requests = 0;
+        panel.OperationConfirmed += _ => requests++;
+        Find<RadioButton>(panel, "DeleteFiles").Checked = true;
+
+        panel.ConfirmOperation();
+
+        Assert.Equal(2, prompts.Count);
+        Assert.DoesNotContain("热下载数据", prompts[0]);
+        Assert.Equal(shouldWarn, prompts[1].Contains("热下载数据", StringComparison.Ordinal));
+        Assert.Equal(0, requests);
+        Assert.Equal("resource", File.ReadAllText(path));
+    });
+
     [Fact]
     public void FileSizesAreFormattedWithoutReplacingNumericCellValues() => OnSta(() =>
     {

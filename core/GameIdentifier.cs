@@ -167,7 +167,11 @@ public static class GameIdentifier
         GameFilePreset[] presets = preset is null ? additions : [preset, .. additions];
         return new(presets.SelectMany(item => item.ScanDirectories).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             presets.SelectMany(item => item.ScanFiles).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-            presets.SelectMany(item => item.ResultHiddenFiles ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+            presets.SelectMany(item => item.ResultHiddenFiles ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray())
+        {
+            HotDownloadDirectories = presets.SelectMany(item => item.HotDownloadDirectories)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+        };
     }
 
     private static GameFilePreset? GetBaseFilePreset(GameIdentification identification)

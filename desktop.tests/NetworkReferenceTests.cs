@@ -21,6 +21,7 @@ public sealed class NetworkReferenceTests
         internal bool ExtraGames;
         internal bool InvalidOtherGameVersion;
         internal bool ExtraPackage;
+        internal bool PetitPlanet;
         internal bool SharedManifestUrl;
         internal bool FailExtraPackage;
         internal bool ConflictingExtraPackage;
@@ -47,7 +48,7 @@ public sealed class NetworkReferenceTests
             }
             bool china = request.RequestUri!.Host == "hyp-api.mihoyo.com";
             if (FailChina && china) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { RequestMessage = request };
-            string biz = china ? "hk4e_cn" : "hk4e_global";
+            string biz = (PetitPlanet ? "hyg" : "hk4e") + (china ? "_cn" : "_global");
             byte[] bytes = ManifestBytes(3);
             object data;
             if (request.RequestUri.AbsolutePath.EndsWith("getGameBranches"))
@@ -59,7 +60,8 @@ public sealed class NetworkReferenceTests
             {
                 string version = Uri.UnescapeDataString(request.RequestUri.Query.Split("tag=")[1]);
                 Versions.Add(version);
-                data = new { tag = version, build_id = "build", manifests = (ExtraPackage ? new[] { "game", "future-voice" } : new[] { "game" }).Select(field =>
+                string[] packages = PetitPlanet ? ["game", "zh-cn", "en-us"] : ExtraPackage ? ["game", "future-voice"] : ["game"];
+                data = new { tag = version, build_id = "build", manifests = packages.Select(field =>
                 {
                     byte[] content = ConflictingExtraPackage && field == "future-voice" ? ManifestBytes(4) : bytes;
                     return new
@@ -798,6 +800,8 @@ public sealed class NetworkReferenceTests
 
     [Theory]
     [InlineData("nap_cn", true)]
+    [InlineData("hyg_cn", false)]
+    [InlineData("hyg_global", false)]
     [InlineData("nap_global", true)]
     [InlineData("bh3_cn", true)]
     [InlineData("bh3_global", true)]
@@ -816,6 +820,37 @@ public sealed class NetworkReferenceTests
         Assert.True(Find<RadioButton>(form, "LocalSource").Enabled);
         Assert.True(Find<RadioButton>(form, "ManualSource").Enabled);
         Assert.Equal(0, handler.Requests);
+    });
+
+    [Theory]
+    [InlineData("hyg_cn", "api-takumi.mihoyo.com")]
+    [InlineData("hyg_global", "sg-public-api.hoyoverse.com")]
+    public void PetitPlanetAutomaticallyDownloadsOnlyLocallyIdentifiedPackages(string biz, string buildHost) => OnSta(() =>
+    {
+        using var handler = new Handler { PetitPlanet = true };
+        using var http = new HttpClient(handler);
+        var session = ReferenceSession();
+        string root = session.Game!.Sources[0].Scan!.Root;
+        File.WriteAllText(Path.Combine(root, "config.ini"), $"game_version=1.0.0\nuapc={{\"{biz}\":{{}}}}");
+        File.WriteAllText(Path.Combine(root, "PetitPlanet.exe"), "");
+        string voice = Directory.CreateDirectory(Path.Combine(root, "PetitPlanet_Data/Persistent/AudioAssets/Windows/Chinese")).FullName;
+        File.WriteAllText(Path.Combine(voice, "External_Chinese_1.pck"), "");
+        session.AcceptGame(DirectoryScanner.Scan(root), root, GameIdentifier.Identify(root, TestContext.Current.CancellationToken));
+        using var form = new MainForm(session, networkClient: new NetworkManifestClient(http));
+        form.Show();
+
+        Assert.True(Find<RadioButton>(form, "AutomaticSource").Checked);
+        ClickAndWait(form, session, "ParseNetworkReference");
+
+        var table = Find<ManifestTable>(form, "NetworkManifests");
+        Assert.True(table.ReadOnly);
+        Assert.Equal(3, table.Rows.Count);
+        Assert.Equal(["game", "zh-cn"], table.CheckedInputs.Select(input => input.Remote!.MatchingField).Order());
+        Assert.Equal(["1.0.0"], handler.Versions);
+        Assert.Equal(buildHost, handler.Hosts[handler.Paths.FindIndex(path => path.EndsWith("/getBuild", StringComparison.Ordinal))]);
+        Assert.Equal(["/test/manifest-game", "/test/manifest-zh-cn"],
+            handler.Paths.Where(path => path.StartsWith("/test/", StringComparison.Ordinal)).Order());
+        Assert.NotNull(session.Reference);
     });
 
     [Fact]

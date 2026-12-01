@@ -192,11 +192,22 @@ public sealed class FileOperationPanel : UserControl
         if (kind == FileOperationKind.Recycle) warnings.Add(L.Get("FileOperationRecycleWarning"));
         if (kind == FileOperationKind.Delete) warnings.Add(L.Get("FileOperationPermanentWarning"));
         if (!confirm(L.Format("FileOperationWarnings", string.Join(Environment.NewLine + Environment.NewLine, warnings)))) return;
+        var hotDownloadWarnings = new List<string>();
+        var hotDownloadDirectories = session.Identification is { } identification
+            ? GameIdentifier.GetFilePreset(identification)?.HotDownloadDirectories ?? [] : [];
+        foreach (string directory in hotDownloadDirectories)
+        {
+            string prefix = directory + "/";
+            if (rows.Any(row => row.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                hotDownloadWarnings.Add(L.Format("FileOperationHotDownloadWarning", directory));
+        }
         string action = L.Get(kind == FileOperationKind.Move ? "FileOperationMove" :
             kind == FileOperationKind.Delete ? "FileOperationDelete" : "FileOperationRecycleAction");
         string message = L.Format("FileOperationConfirmation", action, session.SelectedCount, FileSizeText.Format(session.SelectedSize),
             kind == FileOperationKind.Move ? L.Format("FileOperationTargetConfirmation", target) : "",
             kind == FileOperationKind.Delete ? L.Get("FileOperationPermanentWarning") : "");
+        if (hotDownloadWarnings.Count > 0)
+            message = string.Join(Environment.NewLine, hotDownloadWarnings) + Environment.NewLine + Environment.NewLine + message;
         if (!confirm(message)) return;
         OperationConfirmed?.Invoke(new FileOperationRequest(kind, session.Game!.Sources[0].Scan!.Root,
             Array.AsReadOnly(rows), kind == FileOperationKind.Move ? target : null));

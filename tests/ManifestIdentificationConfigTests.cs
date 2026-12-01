@@ -14,6 +14,7 @@ public sealed class ManifestIdentificationConfigTests
     [InlineData("StarRail.exe", "hkrpg", null)]
     [InlineData("ZenlessZoneZero.exe", "nap", null)]
     [InlineData("BH3.exe", "bh3", null)]
+    [InlineData("PetitPlanet.exe", "hyg", null)]
     public void RootExecutableSeparatesKnownGameFromCertainOfficialBiz(string path, string game, string? biz)
     {
         var result = Identify(path);
@@ -31,6 +32,7 @@ public sealed class ManifestIdentificationConfigTests
     [InlineData("StarRail_Data/", "hkrpg")]
     [InlineData("ZenlessZoneZero_Data/", "nap")]
     [InlineData("BH3_Data/", "bh3")]
+    [InlineData("PetitPlanet_Data/", "hyg")]
     public void DedicatedDirectoryIdentifiesOnlyGameWithPathBoundaries(string prefix, string game)
     {
         var result = Identify(prefix + "file");
@@ -44,6 +46,7 @@ public sealed class ManifestIdentificationConfigTests
     [InlineData("YuanShen_Data/StreamingAssets/AudioAssets/", "hk4e", "hk4e_cn", "Chinese", "English(US)", "Japanese", "Korean")]
     [InlineData("GenshinImpact_Data/StreamingAssets/AudioAssets/", "hk4e", "hk4e_global", "Chinese", "English(US)", "Japanese", "Korean")]
     [InlineData("StarRail_Data/Persistent/Audio/AudioPackage/Windows/", "hkrpg", null, "Chinese(PRC)", "English", "Japanese", "Korean")]
+    [InlineData("PetitPlanet_Data/Persistent/AudioAssets/Windows/", "hyg", null, "Chinese", "English(US)", "Japanese", "Korean")]
     public void VoiceRulesIdentifyAllFourOfficialPackageNames(string prefix, string game, string? biz, params string[] directories)
     {
         string[] packages = ["zh-cn", "en-us", "ja-jp", "ko-kr"];

@@ -5,7 +5,7 @@ namespace HoyoFileClean.Desktop;
 
 internal sealed record InstalledGame(string Biz, string Path)
 {
-    public override string ToString() => L.Format("DetectedGameItem", Biz, Path);
+    public override string ToString() => L.Format("Desktop.Scan.Detection.DetectedGameItem", Biz, Path);
 }
 
 internal static class InstalledGameDetector

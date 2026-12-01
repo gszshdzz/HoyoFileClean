@@ -396,7 +396,7 @@ public sealed class NetworkReferenceTests
     {
         using var handler = new Handler { ExtraGames = true };
         using var http = new HttpClient(handler);
-        var service = new NetworkService("future", "ServiceGlobal", new Uri("https://future.example/getGameBranches"),
+        var service = new NetworkService("future", "Reference.Services.Global", new Uri("https://future.example/getGameBranches"),
             new Uri("https://build.future.example/getBuild"), "launcher&new");
         var session = ReferenceSession();
         using var form = new MainForm(session, networkClient: new NetworkManifestClient(http), loadNetworkServices: () => [service])
@@ -650,9 +650,9 @@ public sealed class NetworkReferenceTests
         var session = ReferenceSession();
         var information = new Dictionary<string, IdentifiedInformation>
         {
-            ["biz"] = new("IdentificationLabelGame", [new(biz, null, null)]),
-            ["version"] = new("IdentificationLabelVersion", [new(version, null, null)]),
-            ["package"] = new("IdentificationLabelGame", (packages.Length == 0 ? new[] { "game" } : packages)
+            ["biz"] = new("Identification.Labels.Game", [new(biz, null, null)]),
+            ["version"] = new("Identification.Labels.Version", [new(version, null, null)]),
+            ["package"] = new("Identification.Labels.Game", (packages.Length == 0 ? new[] { "game" } : packages)
                 .Select(package => new IdentifiedValue(package, null, null)).ToArray())
         };
         session.AcceptGame(session.Game!, session.Game!.Sources[0].Scan!.Root,

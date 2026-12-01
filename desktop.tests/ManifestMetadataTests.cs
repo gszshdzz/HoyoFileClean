@@ -43,7 +43,7 @@ public sealed class ManifestMetadataTests
             ["game"] = new([new("cn", "hk4e"), new("global", "hk4e")]),
             ["biz"] = new([new("cn", "hk4e_cn"), new("global", "hk4e_global")])
         })]);
-        Assert.Equal(L.Get("MetadataConflict"), table.Rows[0].Cells["Game"].Value);
+        Assert.Equal(L.Get("Desktop.Reference.Table.MetadataConflict"), table.Rows[0].Cells["Game"].Value);
         Assert.Contains("hk4e_cn", table.Rows[0].Cells["Game"].ToolTipText);
         Assert.Contains("hk4e_global", table.Rows[0].Cells["Game"].ToolTipText);
     });
@@ -95,10 +95,10 @@ public sealed class ManifestMetadataTests
         table.ShowMetadata([(input, metadata)]);
         DataGridViewRow row = table.Rows[0];
         Assert.Equal("hk4e", row.Cells["Game"].Value);
-        Assert.Equal(L.Get("MetadataConflict"), row.Cells["Version"].Value);
+        Assert.Equal(L.Get("Desktop.Reference.Table.MetadataConflict"), row.Cells["Version"].Value);
         Assert.Contains("v1: 1.0.0", row.Cells["Version"].ToolTipText);
         Assert.Contains("v2: 2.0.0", row.Cells["Version"].ToolTipText);
-        Assert.Equal(L.Get("UnavailableValue"), row.Cells["Package"].Value);
+        Assert.Equal(L.Get("Desktop.Common.UnavailableValue"), row.Cells["Package"].Value);
         table.ResetResults();
         foreach (string column in new[] { "Game", "Version", "Package" })
         {

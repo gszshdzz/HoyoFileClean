@@ -107,7 +107,7 @@ public sealed class WizardSession
 
     public void Next()
     {
-        if (!CanAdvance) throw new InvalidOperationException(L.Get("AdvanceRequiresResult"));
+        if (!CanAdvance) throw new InvalidOperationException(L.Get("Desktop.Wizard.AdvanceRequiresResult"));
         Step++;
     }
 
@@ -152,13 +152,13 @@ public sealed class WizardSession
     public static void ValidateGameInput(FileListSnapshot game, string root)
     {
         if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root))
-            throw new ArgumentException(L.Get("ImportRequiresRoot"));
+            throw new ArgumentException(L.Get("Desktop.Scan.Import.ImportRequiresRoot"));
         if (game.Sources.Count != 1 || game.Sources[0].Scan is not { } scan)
-            throw new InvalidDataException(L.Get("ImportRequiresScanDocument"));
+            throw new InvalidDataException(L.Get("Desktop.Scan.Import.ImportRequiresScanDocument"));
         if (!Path.IsPathFullyQualified(scan.Root) || !string.Equals(
             DirectoryScanner.NormalizeRootPath(root), DirectoryScanner.NormalizeRootPath(scan.Root),
             StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException(L.Get("ImportedRootMismatch"));
+            throw new InvalidDataException(L.Get("Desktop.Scan.Import.ImportedRootMismatch"));
     }
 
     public void AcceptGame(FileListSnapshot game, string root, GameIdentification? identification = null)
@@ -177,7 +177,7 @@ public sealed class WizardSession
     public void AcceptComparison(ComparisonResult comparison)
     {
         RequireResultApplicationOrIdle();
-        if (Game is null || Reference is null) throw new InvalidOperationException(L.Get("ComparisonRequiresInputs"));
+        if (Game is null || Reference is null) throw new InvalidOperationException(L.Get("Desktop.Comparison.RequiresInputs"));
         ClearComparison();
         Comparison = comparison;
         Rows = comparison.OnlyA.Select(file => new DifferenceRow(file.Path, file, null, DifferenceCategory.GameOnly))
@@ -239,14 +239,14 @@ public sealed class WizardSession
     private DifferenceRow RequireSelectable(string path)
     {
         if (!rowsByPath.TryGetValue(path, out DifferenceRow? row) || (!ShowHiddenResults && IsResultHidden(path)) || !Filters.Contains(row.Category))
-            throw new ArgumentException(L.Get("SelectionNotVisible"));
-        if (!row.CanSelect) throw new ArgumentException(L.Get("SelectionRequiresScannedGameFile"));
+            throw new ArgumentException(L.Get("Desktop.Differences.SelectionNotVisible"));
+        if (!row.CanSelect) throw new ArgumentException(L.Get("Desktop.Differences.SelectionRequiresScannedGameFile"));
         return row;
     }
 
     private void RequireIdle()
     {
-        if (IsBusy) throw new InvalidOperationException(L.Get("OperationBusy"));
+        if (IsBusy) throw new InvalidOperationException(L.Get("Desktop.Wizard.OperationBusy"));
     }
 
     private void RequireResultApplicationOrIdle()

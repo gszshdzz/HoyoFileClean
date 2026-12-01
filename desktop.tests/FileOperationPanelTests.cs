@@ -139,7 +139,7 @@ public sealed class FileOperationPanelTests
         Application.DoEvents();
         for (int i = 0; i < 4; i++) Find<Button>(form, "Next").PerformClick();
         Assert.Equal(4, session.Step);
-        Assert.Equal("5 文件操作", HoyoFileClean.Presentation.Text.Get("StepFileOperation"));
+        Assert.Equal("5 文件操作", HoyoFileClean.Presentation.Text.Get("Desktop.Wizard.Steps.FileOperation"));
         Assert.True(Find<FileOperationPanel>(form, "FileOperationPanel").Visible);
         Assert.False(Find<DifferencePanel>(form, "DifferencePanel").Visible);
         Assert.False(Find<Button>(form, "Next").Visible);

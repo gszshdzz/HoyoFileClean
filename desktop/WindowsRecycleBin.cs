@@ -45,7 +45,7 @@ internal sealed class WindowsRecycleBin : IDisposable
             operation.GetAnyOperationsAborted(out bool aborted);
             if (sink.Failure is not null) ExceptionDispatchInfo.Capture(sink.Failure).Throw();
             if (aborted || !sink.Completed)
-                throw new FileOperationException("FileOperationRecycleFailed");
+                throw new FileOperationException("Desktop.FileOperation.Errors.RecycleFailed");
             return sink.RecycledPath!;
         }
         finally { Marshal.FinalReleaseComObject(item); }
@@ -65,13 +65,13 @@ internal sealed class WindowsRecycleBin : IDisposable
         {
             try
             {
-                if ((flags & 0x80) == 0) throw new FileOperationException("FileOperationRecycleFailed");
+                if ((flags & 0x80) == 0) throw new FileOperationException("Desktop.FileOperation.Errors.RecycleFailed");
                 item.GetDisplayName(0x80058000, out string actual); // SIGDN_FILESYSPATH
                 if (!string.Equals(actual, path, StringComparison.OrdinalIgnoreCase))
-                    throw new FileOperationException("FileOperationOutsideSelection");
+                    throw new FileOperationException("Desktop.FileOperation.Errors.OutsideSelection");
                 using var input = WindowsSourceFile.Open(path, allowDelete: true);
                 input.Validate(expected);
-                if (input.Identity != identity) throw new FileOperationException("FileOperationFileChanged");
+                if (input.Identity != identity) throw new FileOperationException("Desktop.FileOperation.Errors.FileChanged");
                 return 0;
             }
             catch (Exception error) { Failure = error; return Abort; }

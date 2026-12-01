@@ -7,14 +7,14 @@ public sealed partial class MainForm
             .Concat(Maintenance.ManifestDirectorySegments).ToArray());
 
     private readonly TextBox localManifestDirectory = new() { Name = "LocalManifestDirectory", Anchor = AnchorStyles.Left | AnchorStyles.Right, Text = DefaultManifestDirectory };
-    private readonly Button getLocalManifests = MakeButton(L.Get("Button_GetLocalManifests"), "GetLocalManifests");
+    private readonly Button getLocalManifests = MakeButton(L.Get("Desktop.Reference.Local.GetLocalManifests"), "GetLocalManifests");
     private readonly ManifestTable localManifests = new("LocalManifests", groupByModifiedHour: true);
-    private readonly Button parseLocalReference = MakeButton(L.Get("Button_Execute"), "ParseLocalReference");
+    private readonly Button parseLocalReference = MakeButton(L.Get("Desktop.Wizard.Navigation.Execute"), "ParseLocalReference");
     private Panel localReferencePage = null!;
 
     internal static FolderBrowserDialog CreateManifestDirectoryDialog() => new()
     {
-        Description = L.Get("SelectManifestDirectoryDialogTitle"), UseDescriptionForTitle = true,
+        Description = L.Get("Desktop.Reference.Local.SelectManifestDirectoryDialogTitle"), UseDescriptionForTitle = true,
         SelectedPath = DefaultManifestDirectory, ShowNewFolderButton = false
     };
 
@@ -27,7 +27,7 @@ public sealed partial class MainForm
         {
             if (DroppedManifestDirectory(args) is { } directory) localManifestDirectory.Text = directory;
         };
-        Button browse = MakeButton(L.Get("Button_BrowseGame"), "BrowseLocalManifestDirectory");
+        Button browse = MakeButton(L.Get("Desktop.Common.Actions.Browse"), "BrowseLocalManifestDirectory");
         browse.Click += (_, _) =>
         {
             using var dialog = CreateManifestDirectoryDialog();
@@ -37,7 +37,7 @@ public sealed partial class MainForm
         {
             localManifests.Rows.Clear();
             ReferenceChanged();
-            status.Text = L.Get("ManifestDirectoryChanged");
+            status.Text = L.Get("Desktop.Reference.Local.ManifestDirectoryChanged");
         };
         getLocalManifests.Click += async (_, _) => await GetLocalManifestsAsync();
         var pathRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
@@ -50,7 +50,7 @@ public sealed partial class MainForm
         var input = Vertical();
         input.Controls.Add(pathRow);
         localReferenceActions = OperationActions("LocalReferenceActions", cancelParsing, getLocalManifests, parseLocalReference);
-        input.Controls.Add(Note(L.Get("LocalManifestHint")));
+        input.Controls.Add(Note(L.Get("Desktop.Reference.Local.LocalManifestHint")));
         return Page(input, localManifests, localReferenceActions);
     }
 
@@ -73,11 +73,11 @@ public sealed partial class MainForm
         session.InvalidateReference();
         await RunWorkAsync(() =>
         {
-            if (!Path.IsPathFullyQualified(directory)) throw new ArgumentException(L.Get("ManifestDirectoryRequired"));
+            if (!Path.IsPathFullyQualified(directory)) throw new ArgumentException(L.Get("Desktop.Reference.Local.ManifestDirectoryRequired"));
             return ManifestDiscovery.Find(directory);
         }, files =>
         {
             localManifests.AddFiles(files);
-        }, L.Get("GettingLocalManifests"), () => L.Format("LocalManifestsFound", localManifests.Rows.Count));
+        }, L.Get("Desktop.Reference.Local.GettingLocalManifests"), () => L.Format("Desktop.Reference.Local.LocalManifestsFound", localManifests.Rows.Count));
     }
 }

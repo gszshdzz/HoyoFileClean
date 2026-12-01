@@ -6,17 +6,17 @@ public sealed partial class MainForm : Form
     private readonly Panel content = new() { Dock = DockStyle.Fill };
     private readonly Label[] steps = new Label[5];
     private readonly Panel[] pages;
-    private readonly Button back = MakeButton(L.Get("Button_Back"), "Back");
-    private readonly Button execute = MakeButton(L.Get("Button_Execute"), "Execute");
-    private readonly Button next = MakeButton(L.Get("Button_Next"), "Next");
-    private readonly Button close = MakeButton(L.Get("Button_CloseWizard"), "CloseWizard");
-    private readonly Button cancelParsing = MakeButton(L.Get("Button_CancelParsing"), "CancelParsing");
+    private readonly Button back = MakeButton(L.Get("Desktop.Wizard.Navigation.Back"), "Back");
+    private readonly Button execute = MakeButton(L.Get("Desktop.Wizard.Navigation.Execute"), "Execute");
+    private readonly Button next = MakeButton(L.Get("Desktop.Wizard.Navigation.Next"), "Next");
+    private readonly Button close = MakeButton(L.Get("Desktop.Wizard.Navigation.Close"), "CloseWizard");
+    private readonly Button cancelParsing = MakeButton(L.Get("Desktop.Reference.Parsing.CancelParsing"), "CancelParsing");
     private TableLayoutPanel manualReferenceActions = null!;
     private TableLayoutPanel localReferenceActions = null!;
     private readonly ReferenceParser referenceParser;
     private readonly Func<string, bool> confirmPatchReference;
     private readonly Func<IWin32Window, string?> chooseExclusionOutput;
-    private readonly Button parseManualReference = MakeButton(L.Get("Button_Execute"), "ParseManualReference");
+    private readonly Button parseManualReference = MakeButton(L.Get("Desktop.Wizard.Navigation.Execute"), "ParseManualReference");
     private readonly ProgressBar parsingProgress = new() { Name = "OperationProgress", Dock = DockStyle.Fill, Visible = false };
     private readonly ProgressBar comparisonProgress = new() { Name = "ComparisonProgress", Dock = DockStyle.Fill, Visible = false };
     private ProgressBar progress => session.Step == 2 ? comparisonProgress : parsingProgress;
@@ -25,14 +25,14 @@ public sealed partial class MainForm : Form
         BackColor = SystemColors.Control, Padding = new Padding(0, 3, 0, 3) };
     private readonly ManifestTable manifests = new("Manifests");
     private readonly Label referenceResult = new() { Name = "ReferenceResult", AutoSize = true, Dock = DockStyle.Top };
-    private readonly RadioButton automaticSource = new() { Name = "AutomaticSource", Text = L.Get("AutomaticSourceLabel"), AutoSize = true };
-    private readonly RadioButton networkSource = new() { Name = "NetworkSource", Text = L.Get("NetworkSourceLabel"), AutoSize = true };
-    private readonly RadioButton localSource = new() { Name = "LocalSource", Text = L.Get("LocalSourceLabel"), AutoSize = true };
-    private readonly RadioButton manualSource = new() { Name = "ManualSource", Text = L.Get("ManualSourceLabel"), AutoSize = true };
+    private readonly RadioButton automaticSource = new() { Name = "AutomaticSource", Text = L.Get("Desktop.Reference.Sources.Automatic"), AutoSize = true };
+    private readonly RadioButton networkSource = new() { Name = "NetworkSource", Text = L.Get("Desktop.Reference.Sources.Network"), AutoSize = true };
+    private readonly RadioButton localSource = new() { Name = "LocalSource", Text = L.Get("Desktop.Reference.Sources.Local"), AutoSize = true };
+    private readonly RadioButton manualSource = new() { Name = "ManualSource", Text = L.Get("Desktop.Reference.Sources.Manual"), AutoSize = true };
     private readonly Panel referenceModeContent = new() { Dock = DockStyle.Fill };
     private Panel manualReferencePage = null!;
     private readonly TextBox gameRoot = new() { Name = "GameRoot", Width = 570 };
-    private readonly CheckBox heavy = new() { Text = L.Get("HeavyScanHint"), AutoSize = true, Name = "HeavyScan" };
+    private readonly CheckBox heavy = new() { Text = L.Get("Desktop.Scan.HeavyScanHint"), AutoSize = true, Name = "HeavyScan" };
     private readonly ComparisonPanel comparisonResult = new();
     private readonly DifferencePanel differences;
     private readonly FileOperationPanel fileOperations;
@@ -46,7 +46,7 @@ public sealed partial class MainForm : Form
         {
             string[] patches = session.Reference!.Sources.Where(source => source.ManifestKind == FileValues.SophonPatch)
                 .Select(source => Path.GetFileName(source.Path)).ToArray();
-            if (patches.Length > 0 && !confirmPatchReference(L.Format("PatchReferenceWarning",
+            if (patches.Length > 0 && !confirmPatchReference(L.Format("Desktop.Reference.Warnings.PatchReferenceWarning",
                 string.Join(Environment.NewLine, patches)))) return;
         }
         session.Next();
@@ -67,12 +67,12 @@ public sealed partial class MainForm : Form
         this.chooseExclusionOutput = chooseExclusionOutput ?? ChooseExclusionOutput;
         this.referenceParser = referenceParser ?? new ReferenceParser();
         this.confirmPatchReference = confirmPatchReference ?? (message => MessageBox.Show(this, message,
-            L.Get("PatchReferenceWarningTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            L.Get("Desktop.Reference.Warnings.PatchReferenceWarningTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         this.networkClient = networkClient ?? new NetworkManifestClient(networkHttp);
         this.loadNetworkServices = loadNetworkServices ?? (() => NetworkManifestClient.Services);
         Disposed += (_, _) => networkHttp.Dispose();
-        Text = L.Get("WizardTitle");
+        Text = L.Get("Desktop.Wizard.Title");
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 650);
@@ -124,7 +124,7 @@ public sealed partial class MainForm : Form
         {
             session.CancelOperation();
             cancelParsing.Enabled = false;
-            status.Text = L.Get("CancellingParsing");
+            status.Text = L.Get("Desktop.Reference.Parsing.CancellingParsing");
         };
         gameRoot.TextChanged += (_, _) =>
         {
@@ -141,12 +141,12 @@ public sealed partial class MainForm : Form
             args.Cancel = true;
             if (session.Operation == DesktopOperation.Network)
             {
-                status.Text = L.Get("CancellingNetworkAndClosing");
+                status.Text = L.Get("Desktop.Wizard.CancellingNetworkAndClosing");
                 return;
             }
             status.Text = session.Operation == DesktopOperation.Parsing
-                ? L.Get("CloseDuringParsingHint")
-                : L.Get("CloseDuringWorkHint");
+                ? L.Get("Desktop.Reference.Parsing.CloseDuringParsingHint")
+                : L.Get("Desktop.Wizard.CloseDuringWorkHint");
         };
         RefreshView();
         ActiveControl = session.Step == 0 ? gameRoot
@@ -157,11 +157,11 @@ public sealed partial class MainForm : Form
 
     private Panel BuildReferencePage()
     {
-        Button add = MakeButton(L.Get("Button_AddManifest"), "AddManifest");
-        Button remove = MakeButton(L.Get("Button_RemoveManifest"), "RemoveManifest");
+        Button add = MakeButton(L.Get("Desktop.Reference.Manual.AddManifest"), "AddManifest");
+        Button remove = MakeButton(L.Get("Desktop.Common.Actions.RemoveSelected"), "RemoveManifest");
         add.Click += (_, _) =>
         {
-            using var dialog = new OpenFileDialog { Title = L.Get("SelectManifestDialogTitle"), Multiselect = true, Filter = L.Get("AllFileFilter") };
+            using var dialog = new OpenFileDialog { Title = L.Get("Desktop.Reference.Manual.SelectManifestDialogTitle"), Multiselect = true, Filter = L.Get("Desktop.Common.AllFileFilter") };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             AddManualFiles(dialog.FileNames);
         };
@@ -171,7 +171,7 @@ public sealed partial class MainForm : Form
         remove.Click += (_, _) => manifests.RemoveCheckedFiles();
         var input = Vertical();
         using var inputBatch = new LayoutBatch(input);
-        input.Controls.Add(Note(L.Get("ManualManifestHint")));
+        input.Controls.Add(Note(L.Get("Desktop.Reference.Manual.ManualManifestHint")));
         manualReferenceActions = OperationActions("ManualReferenceActions", cancelParsing, add, remove, parseManualReference);
         parseManualReference.Click += async (_, _) => await ExecuteAsync();
         input.Controls.Add(referenceResult);
@@ -212,7 +212,7 @@ public sealed partial class MainForm : Form
     private Panel BuildComparisonPage()
     {
         var input = Vertical();
-        input.Controls.Add(Note(L.Get("ComparisonInputHint")));
+        input.Controls.Add(Note(L.Get("Desktop.Comparison.InputHint")));
         return WithPageFooter(Page(input, comparisonResult, Buttons(execute)), comparisonProgress);
     }
 
@@ -237,7 +237,7 @@ public sealed partial class MainForm : Form
     private void ReferenceChanged()
     {
         session.InvalidateReference();
-        if (session.Step == 1) status.Text = IsNetworkSource ? DescribeNetworkInput() : L.Get("ReferenceInputChanged");
+        if (session.Step == 1) status.Text = IsNetworkSource ? DescribeNetworkInput() : L.Get("Desktop.Reference.InputChanged");
         differences.Render();
         RefreshView();
     }
@@ -248,7 +248,7 @@ public sealed partial class MainForm : Form
         if (loadedIdentification is null) previewIdentification = null;
         session.InvalidateGame();
         ResetScanProgress();
-        if (session.Step == 0) status.Text = L.Get("GameInputChanged");
+        if (session.Step == 0) status.Text = L.Get("Desktop.Scan.GameInputChanged");
         differences.Render();
         RefreshView();
     }
@@ -261,19 +261,19 @@ public sealed partial class MainForm : Form
             displayedStep = session.Step;
             status.Text = session.Step switch
             {
-                1 => session.Reference is not null ? L.Get("ReferenceReady")
-                    : IsNetworkSource ? DescribeNetworkInput() : L.Get("ReferenceInputRequired"),
-                0 => session.Game is { } game ? ResultText.DescribeGameStatus(game, importGameSource.Checked) : L.Get("GameInputRequired"),
-                2 => session.Comparison is not null ? L.Get("ComparisonReady") : L.Get("ComparisonInputRequired"),
-                4 => L.Get("FileOperationHint"),
-                _ => L.Get("DifferenceReviewHint")
+                1 => session.Reference is not null ? L.Get("Desktop.Reference.Ready")
+                    : IsNetworkSource ? DescribeNetworkInput() : L.Get("Desktop.Reference.InputRequired"),
+                0 => session.Game is { } game ? ResultText.DescribeGameStatus(game, importGameSource.Checked) : L.Get("Desktop.Scan.GameInputRequired"),
+                2 => session.Comparison is not null ? L.Get("Desktop.Comparison.Ready") : L.Get("Desktop.Comparison.InputRequired"),
+                4 => L.Get("Desktop.FileOperation.Hint"),
+                _ => L.Get("Desktop.Differences.DifferenceReviewHint")
             };
         }
         for (int i = 0; i < pages.Length; i++)
         {
             pages[i].Visible = i == session.Step;
             if (i < 3) SetInputsBusy(pages[i], session.IsBusy);
-            steps[i].Text = (i == session.Step ? L.Get("CurrentStepPrefix") : "") + StepTitles()[i];
+            steps[i].Text = (i == session.Step ? L.Get("Desktop.Wizard.CurrentStepPrefix") : "") + StepTitles()[i];
         }
         back.Enabled = !session.IsBusy && session.Step > 0;
         next.Visible = session.Step < 4;
@@ -281,7 +281,7 @@ public sealed partial class MainForm : Form
         if (automaticSource.Checked && !session.IsBusy && GameIdentifier.HasIncompleteRules(session.Identification))
         {
             networkSource.Checked = true;
-            if (session.Step == 1) status.Text = L.Get("AutomaticNetworkRulesIncomplete");
+            if (session.Step == 1) status.Text = L.Get("Desktop.Reference.Automatic.RulesIncomplete");
         }
         ShowReferencePage(IsNetworkSource ? networkReferencePage : localSource.Checked ? localReferencePage : manualReferencePage);
         networkChoices.Visible = !automaticSource.Checked;
@@ -306,19 +306,19 @@ public sealed partial class MainForm : Form
         cancelNetwork.Enabled = session.Operation == DesktopOperation.Network && session.CanCancel;
         cancelScan.Visible = session.Operation == DesktopOperation.Scan;
         cancelScan.Enabled = session.Operation == DesktopOperation.Scan && session.CanCancel;
-        execute.Text = L.Get("CompareAction");
+        execute.Text = L.Get("Desktop.Comparison.Actions.Compare");
         scanOptions.Visible = scanGameSource.Checked;
         gameJsonRow.Visible = importGameSource.Checked;
         detectedGames.Enabled = !session.IsBusy && detectedGames.Items.Count > 0;
         heavy.Visible = scanGameSource.Checked;
         loadGamePreset.Visible = scanGameSource.Checked;
         readGame.Enabled = !session.IsBusy && (importGameSource.Checked || loadedIdentification is not null);
-        readGame.Text = importGameSource.Checked ? L.Get("ImportAction") : L.Get("ScanAction");
+        readGame.Text = importGameSource.Checked ? L.Get("Desktop.Common.Actions.Import") : L.Get("Desktop.Scan.Actions.Scan");
         identificationResult.Text = (session.Identification ?? previewIdentification) is { } identification
             ? ResultText.DescribeIdentification(identification)
-            : L.Get("IdentificationMissing");
+            : L.Get("Identification.Display.Missing");
         referenceResult.Text = session.Reference is { } reference
-            ? L.Format("ReferenceSummary", reference.FileCount, FileSizeText.Format(reference.TotalSize)) : L.Get("ReferenceResultMissing");
+            ? L.Format("Desktop.Reference.Summary", reference.FileCount, FileSizeText.Format(reference.TotalSize)) : L.Get("Desktop.Reference.ResultMissing");
         comparisonResult.Render(session, IsNetworkSource ? networkManifests.CheckedNetworkMetadata : null);
         if (session.Step == 4) fileOperations.Render();
     }
@@ -348,8 +348,8 @@ public sealed partial class MainForm : Form
     }
 
     private static Button MakeButton(string text, string name) => new() { Text = text, Name = name, AutoSize = true, MinimumSize = new Size(90, 30) };
-    private static string[] StepTitles() => [L.Get("StepGame"), L.Get("StepReference"),
-        L.Get("StepComparison"), L.Get("StepDifferences"), L.Get("StepFileOperation")];
+    private static string[] StepTitles() => [L.Get("Desktop.Wizard.Steps.Game"), L.Get("Desktop.Wizard.Steps.Reference"),
+        L.Get("Desktop.Wizard.Steps.Comparison"), L.Get("Desktop.Wizard.Steps.Differences"), L.Get("Desktop.Wizard.Steps.FileOperation")];
     private static Label Note(string text)
         => new() { Text = text, AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 5, 0, 5) };
     private static TableLayoutPanel Vertical()

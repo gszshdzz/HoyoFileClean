@@ -18,12 +18,12 @@ internal sealed class ComparisonPanel : UserControl
         var scope = new TableLayoutPanel { Name = "ComparisonScope", Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
         scope.SuspendLayout();
         scope.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        AddHeading(scope, "ComparisonScopeHeading", 0, 1);
+        AddHeading(scope, "Desktop.Comparison.Headings.Scope", 0, 1);
         foreach (var (field, text) in new[]
         {
-            ("ExcludedDirectories", L.Get("ComparisonExcludedDirectoriesLabel")),
-            ("ExcludedFiles", L.Get("ComparisonExcludedFilesLabel")),
-            ("SkippedLinks", L.Get("ComparisonSkippedLinksLabel"))
+            ("ExcludedDirectories", L.Get("Desktop.Comparison.Labels.ExcludedDirectories")),
+            ("ExcludedFiles", L.Get("Desktop.Comparison.Labels.ExcludedFiles")),
+            ("SkippedLinks", L.Get("Desktop.Comparison.Labels.SkippedLinks"))
         })
         {
             scope.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -46,13 +46,13 @@ internal sealed class ComparisonPanel : UserControl
         inputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         inputs.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         inputs.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        AddHeading(inputs, "ComparisonGameHeading", 0, 2);
-        AddHeading(inputs, "ComparisonManifestHeading", 2, 2);
+        AddHeading(inputs, "Desktop.Comparison.Headings.Game", 0, 2);
+        AddHeading(inputs, "Desktop.Comparison.Headings.Manifest", 2, 2);
         (string Field, string Label)[] fields =
         [
-            ("Game", L.Get("ComparisonGameLabel")), ("Version", L.Get("ComparisonVersionLabel")),
-            ("Location", L.Get("ComparisonRootLabel")), ("Files", L.Get("ComparisonFilesLabel")),
-            ("Size", L.Get("ComparisonSizeLabel")), ("Md5", L.Get("ComparisonMd5Label"))
+            ("Game", L.Get("Desktop.Comparison.Labels.Game")), ("Version", L.Get("Desktop.Comparison.Labels.Version")),
+            ("Location", L.Get("Desktop.Comparison.Labels.Root")), ("Files", L.Get("Desktop.Comparison.Labels.Files")),
+            ("Size", L.Get("Desktop.Comparison.Labels.Size")), ("Md5", L.Get("Desktop.Comparison.Labels.Md5"))
         ];
         for (int row = 0; row < fields.Length; row++)
         {
@@ -60,12 +60,12 @@ internal sealed class ComparisonPanel : UserControl
             var (field, label) = fields[row];
             AddInput(inputs, "Game", field, label, 0, row + 1);
             AddInput(inputs, "Reference", field,
-                field == "Location" ? L.Get("ComparisonPackagesLabel") : label, 2, row + 1);
+                field == "Location" ? L.Get("Desktop.Comparison.Labels.Packages") : label, 2, row + 1);
         }
         var output = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
         output.SuspendLayout();
         output.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        AddHeading(output, "ComparisonOutputHeading", 0, 1);
+        AddHeading(output, "Desktop.Comparison.Headings.Output", 0, 1);
         foreach (string field in new[] { "OnlyGame", "OnlyReference", "Different", "Matched" })
         {
             Label value = Value("Comparison" + field);
@@ -97,31 +97,31 @@ internal sealed class ComparisonPanel : UserControl
         Set("ReferenceVersion", Metadata(metadata, "version"));
         Set("ReferenceLocation", Metadata(metadata, "package"));
         ScanScope? scan = session.Game?.Sources[0].Scan;
-        Set("GameLocation", scan?.Root ?? L.Get("UnavailableValue"));
+        Set("GameLocation", scan?.Root ?? L.Get("Desktop.Common.UnavailableValue"));
         Set("GameExcludedDirectories", Paths(scan?.ExcludedDirectories));
         Set("GameExcludedFiles", Paths(scan?.ExcludedFiles));
         Set("GameSkippedLinks", Paths(scan?.SkippedLinks));
         ComparisonSummary? summary = session.Comparison?.Summary;
-        string Count(int? count) => count?.ToString("N0") ?? L.Get("UnavailableValue");
-        Set("OnlyGame", L.Format("ComparisonOnlyGame", Count(summary?.OnlyA)));
-        Set("OnlyReference", L.Format("ComparisonOnlyReference", Count(summary?.OnlyB)));
-        Set("Different", L.Format("ComparisonDifferent", Count(summary?.Different)));
+        string Count(int? count) => count?.ToString("N0") ?? L.Get("Desktop.Common.UnavailableValue");
+        Set("OnlyGame", L.Format("Desktop.Comparison.Summary.OnlyGame", Count(summary?.OnlyA)));
+        Set("OnlyReference", L.Format("Desktop.Comparison.Summary.OnlyReference", Count(summary?.OnlyB)));
+        Set("Different", L.Format("Desktop.Comparison.Summary.Different", Count(summary?.Different)));
         bool incompleteHashes = session.Game is { } game && session.Reference is { } reference
             && (game.HashedFileCount < game.FileCount || reference.HashedFileCount < reference.FileCount);
-        string matched = summary is null ? L.Format("ComparisonMatchedPending", L.Get("UnavailableValue"))
+        string matched = summary is null ? L.Format("Desktop.Comparison.Summary.MatchedPending", L.Get("Desktop.Common.UnavailableValue"))
             : summary.MatchedWithHash > 0 && incompleteHashes
-                ? L.Format("ComparisonMatchedMixed", summary.MatchedWithHash, summary.MatchedSizeOnly)
+                ? L.Format("Desktop.Comparison.Summary.MatchedMixed", summary.MatchedWithHash, summary.MatchedSizeOnly)
                 : incompleteHashes
-                    ? L.Format("ComparisonMatchedSize", summary.MatchedSizeOnly)
-                    : L.Format("ComparisonMatchedMd5", summary.MatchedWithHash);
+                    ? L.Format("Desktop.Comparison.Summary.MatchedSize", summary.MatchedSizeOnly)
+                    : L.Format("Desktop.Comparison.Summary.MatchedMd5", summary.MatchedWithHash);
         Set("Matched", matched);
     }
 
     private void ShowInput(string side, FileListSnapshot? snapshot)
     {
-        Set(side + "Files", snapshot?.FileCount.ToString("N0") ?? L.Get("UnavailableValue"));
-        Set(side + "Size", snapshot is null ? L.Get("UnavailableValue") : FileSizeText.Format(snapshot.TotalSize));
-        Set(side + "Md5", snapshot is null ? L.Get("UnavailableValue") : $"{snapshot.HashedFileCount:N0}/{snapshot.FileCount:N0}");
+        Set(side + "Files", snapshot?.FileCount.ToString("N0") ?? L.Get("Desktop.Common.UnavailableValue"));
+        Set(side + "Size", snapshot is null ? L.Get("Desktop.Common.UnavailableValue") : FileSizeText.Format(snapshot.TotalSize));
+        Set(side + "Md5", snapshot is null ? L.Get("Desktop.Common.UnavailableValue") : $"{snapshot.HashedFileCount:N0}/{snapshot.FileCount:N0}");
     }
 
     private void AddInput(TableLayoutPanel table, string side, string field, string label, int column, int row)
@@ -173,14 +173,14 @@ internal sealed class ComparisonPanel : UserControl
         string[] candidates = fields.SelectMany(item => item.Matches).Select(item => item.Value).Distinct(StringComparer.Ordinal).ToArray();
         string text = Join(candidates);
         return fields.Any(item => item.Conflict)
-            ? L.Format("ComparisonMetadataConflict", text) : text;
+            ? L.Format("Desktop.Comparison.Summary.MetadataConflict", text) : text;
     }
 
-    private static string Paths(IReadOnlyList<string>? paths) => paths is null ? L.Get("UnavailableValue")
-        : paths.Count == 0 ? L.Get("NoneLabel") : string.Join(Environment.NewLine, paths);
+    private static string Paths(IReadOnlyList<string>? paths) => paths is null ? L.Get("Desktop.Common.UnavailableValue")
+        : paths.Count == 0 ? L.Get("Desktop.Common.NoneLabel") : string.Join(Environment.NewLine, paths);
 
     private static string Join(IEnumerable<string> items) => string.Join("; ", items.Distinct(StringComparer.Ordinal))
-        is { Length: > 0 } text ? text : L.Get("UnavailableValue");
+        is { Length: > 0 } text ? text : L.Get("Desktop.Common.UnavailableValue");
 
     protected override void Dispose(bool disposing)
     {

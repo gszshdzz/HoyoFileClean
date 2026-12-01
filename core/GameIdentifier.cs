@@ -264,7 +264,7 @@ public static class GameIdentifier
             .Distinct(StringComparer.Ordinal).ToArray();
         if (channels.Length > 1) throw ConfigurationError();
         if (channels.Length == 1)
-            information["channel"] = new("IdentificationLabelChannel", [new(channels[0], null, null)]);
+            information["channel"] = new("Identification.Labels.Channel", [new(channels[0], null, null)]);
         return new GameIdentification(new ReadOnlyDictionary<string, string>(detections),
             new ReadOnlyDictionary<string, IdentifiedInformation>(information));
     }

@@ -78,7 +78,7 @@ public sealed class GameIdentifierTests
         Assert.Equal("official", Assert.Single(result.Information["channel"].Values).RawValue);
         Assert.Equal("1.0.0", Assert.Single(result.Information["plugins"].Values).RawValue);
         Assert.Equal("COa9vWaYX9", Assert.Single(result.Information["plugins"].Values).Item);
-        Assert.Equal("IdentificationPluginVersion", Assert.Single(result.Information["plugins"].Values).DisplayFormatTextId);
+        Assert.Equal("Identification.Display.PluginVersion", Assert.Single(result.Information["plugins"].Values).DisplayFormatTextId);
         Assert.Equal(Sample, File.ReadAllText(path));
         Assert.Equal(modified, File.GetLastWriteTimeUtc(path));
         Assert.Single(Directory.GetFiles(root));
@@ -270,7 +270,7 @@ public sealed class GameIdentifierTests
         Write(Sample);
         var config = GameIdentifier.LoadConfiguration();
         config.Detections["alternative_version"] = new(["missing.ini"], @"^version=(?<value>.+)",
-            Meanings: new() { ["version"] = new("other-version", LabelTextId: "IdentificationLabelVersion") });
+            Meanings: new() { ["version"] = new("other-version", LabelTextId: "Identification.Labels.Version") });
         Assert.Equal("7.2.0", Assert.Single(GameIdentifier.Identify(root, config,
             TestContext.Current.CancellationToken).Information["version"].Values).RawValue);
         config.Detections["alternative_version"] = config.Detections["alternative_version"] with { Paths = ["config.ini"], Pattern = @"^channel=(?<value>.+)" };
@@ -287,7 +287,7 @@ public sealed class GameIdentifierTests
         Write(Sample);
         var config = GameIdentifier.LoadConfiguration();
         config.Detections["ini_game_id"].Meanings!["biz"] = new(RawValue: "game", FromDetection: true,
-            LabelTextId: "IdentificationLabelGame");
+            LabelTextId: "Identification.Labels.Game");
         Assert.Equal(CoreErrorCode.GameIdentificationConfigurationInvalid,
             Assert.Throws<CoreException>(() => GameIdentifier.Identify(root, config, TestContext.Current.CancellationToken)).Code);
         config = GameIdentifier.LoadConfiguration();
@@ -368,6 +368,7 @@ public sealed class GameIdentifierTests
             Assert.Equal("hk4e_cn", recorded.GetProperty("ini_game_id").GetString());
             Assert.Equal("3.0.0", recorded.GetProperty("ini_plugin_version:newPlugin").GetString());
             Assert.DoesNotContain("IdentificationLabel", recorded.GetRawText());
+            Assert.DoesNotContain("Identification.Labels.", recorded.GetRawText());
         }
         Directory.Move(root, root + "-moved");
         var imported = FileComparer.ReadInputs([output]);
@@ -415,9 +416,9 @@ public sealed class GameIdentifierTests
         var config = new IdentificationConfiguration<GameDetectionDefinition>(new()
         {
             ["future_id"] = new(["future.txt"], @"^identity=(?<value>[^\r\n]+)", false,
-                Meanings: new() { ["biz"] = new(FromDetection: true, LabelTextId: "IdentificationLabelGame", Required: true) }),
+                Meanings: new() { ["biz"] = new(FromDetection: true, LabelTextId: "Identification.Labels.Game", Required: true) }),
             ["future_version"] = new(["future.txt"], @"^release=(?<value>[^\r\n]+)", true,
-                Meanings: new() { ["version"] = new(FromDetection: true, LabelTextId: "IdentificationLabelVersion", Required: true) })
+                Meanings: new() { ["version"] = new(FromDetection: true, LabelTextId: "Identification.Labels.Version", Required: true) })
         });
         var identification = GameIdentifier.Identify(root, config, TestContext.Current.CancellationToken);
         var snapshot = DirectoryScanner.Scan(root, cancellationToken: TestContext.Current.CancellationToken,
@@ -546,7 +547,7 @@ public sealed class GameIdentifierTests
         Write(Sample);
         var configuration = GameIdentifier.LoadConfiguration();
         configuration.Detections["extra_package"] = new(["Extra/"], Prefix: true,
-            Meanings: new() { ["package"] = new("extra", LabelTextId: "IdentificationLabelPackages", Multiple: true) });
+            Meanings: new() { ["package"] = new("extra", LabelTextId: "Identification.Labels.Packages", Multiple: true) });
         string[] paths = ["YuanShen.exe", "YuanShen_Data/StreamingAssets/AudioAssets/Chinese/voice.pck", "Extra/file.bin"];
         var result = GameIdentifier.Identify(root, configuration, TestContext.Current.CancellationToken, paths);
         Assert.Equal(new[] { "extra", "game", "zh-cn" },

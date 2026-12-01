@@ -11,7 +11,7 @@ namespace HoyoFileClean.Tests;
 public sealed class LocalizationTests
 {
     [Fact]
-    public void LanguageHasUniqueKeysAndValidTemplates()
+    public void LanguageHasSortedUniqueHierarchicalKeysAndValidTemplates()
     {
         string name = $"HoyoFileClean.Presentation.Languages.{PresentationOptions.DefaultLanguage}.json";
         using Stream input = typeof(Text).Assembly.GetManifestResourceStream(name)!;
@@ -25,9 +25,12 @@ public sealed class LocalizationTests
             using Stream localizedInput = typeof(Text).Assembly.GetManifestResourceStream(resource)!;
             using JsonDocument language = JsonDocument.Parse(localizedInput);
             JsonProperty[] entries = language.RootElement.EnumerateObject().ToArray();
-            Assert.Equal(entries.Length, entries.Select(entry => entry.Name).Distinct().Count());
+            string[] ids = entries.Select(entry => entry.Name).ToArray();
+            Assert.Equal(ids.Length, ids.Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(ids.Order(StringComparer.Ordinal).ToArray(), ids);
             foreach (JsonProperty entry in entries)
             {
+                Assert.Matches(@"\A[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*){2,}\z", entry.Name);
                 Assert.True(fallback.RootElement.TryGetProperty(entry.Name, out JsonElement original), $"{resource}: {entry.Name}");
                 string template = entry.Value.GetString()!;
                 Assert.False(string.IsNullOrWhiteSpace(template), $"{resource}: {entry.Name}");
@@ -66,16 +69,16 @@ public sealed class LocalizationTests
         => Assert.Throws<MissingManifestResourceException>(() => Text.Get("not-a-real-resource-key"));
 
     [Theory]
-    [InlineData("file", "InputFileMissing", "DesktopFileMissing")]
-    [InlineData("directory", "InputDirectoryMissing", "DesktopDirectoryMissing")]
-    [InlineData("permission", "FilePermissionDenied", "DesktopPermissionDenied")]
-    [InlineData("data", "InputDataInvalid", "DesktopBatchInvalid")]
-    [InlineData("network", "OfficialRequestFailed", "OfficialRequestFailed")]
-    [InlineData("cancel", "NetworkCancelledOrTimedOut", "DesktopNetworkCancelled")]
-    [InlineData("io", "FilePublicationFailed", "DesktopIoFailed")]
-    [InlineData("argument", "InvalidPathOrArgument", "DesktopArgumentInvalid")]
-    [InlineData("unsupported", "UnsupportedPathOrOperation", "DesktopArgumentInvalid")]
-    [InlineData("unknown", "ProcessingFailed", "DesktopOperationFailed")]
+    [InlineData("file", "Diagnostics.Cli.InputFileMissing", "Diagnostics.Desktop.FileMissing")]
+    [InlineData("directory", "Diagnostics.Cli.InputDirectoryMissing", "Diagnostics.Desktop.DirectoryMissing")]
+    [InlineData("permission", "Diagnostics.Cli.FilePermissionDenied", "Diagnostics.Desktop.PermissionDenied")]
+    [InlineData("data", "Diagnostics.Cli.InputDataInvalid", "Diagnostics.Desktop.BatchInvalid")]
+    [InlineData("network", "Diagnostics.Shared.OfficialRequestFailed", "Diagnostics.Shared.OfficialRequestFailed")]
+    [InlineData("cancel", "Diagnostics.Cli.NetworkCancelledOrTimedOut", "Diagnostics.Desktop.NetworkCancelled")]
+    [InlineData("io", "Diagnostics.Cli.FilePublicationFailed", "Diagnostics.Desktop.IoFailed")]
+    [InlineData("argument", "Diagnostics.Cli.InvalidPathOrArgument", "Diagnostics.Desktop.ArgumentInvalid")]
+    [InlineData("unsupported", "Diagnostics.Cli.UnsupportedPathOrOperation", "Diagnostics.Desktop.ArgumentInvalid")]
+    [InlineData("unknown", "Diagnostics.Cli.ProcessingFailed", "Diagnostics.Desktop.OperationFailed")]
     public void ErrorPresentationKeepsFrontendSpecificWording(string kind, string cliId, string desktopId)
     {
         Exception error = kind switch
@@ -108,13 +111,13 @@ public sealed class LocalizationTests
     [Fact]
     public void ErrorLimitsAndConfigurationPathComeFromMaintenance()
     {
-        Assert.Equal(Text.Format("CoreErrorCode_ManifestCompressedSizeLimit", Maintenance.CompressedLimit / 1048576),
+        Assert.Equal(Text.Format("Diagnostics.Core.ManifestCompressedSizeLimit", Maintenance.CompressedLimit / 1048576),
             DiagnosticText.ForCli(new CoreException(CoreErrorCode.ManifestCompressedSizeLimit)));
-        Assert.Equal(Text.Format("CoreErrorCode_ManifestDecodedSizeLimit", Maintenance.DecodedLimit / 1048576),
+        Assert.Equal(Text.Format("Diagnostics.Core.ManifestDecodedSizeLimit", Maintenance.DecodedLimit / 1048576),
             DiagnosticText.ForCli(new CoreException(CoreErrorCode.ManifestDecodedSizeLimit)));
         var configuration = new CoreException(CoreErrorCode.NetworkConfigurationInvalid);
-        Assert.Equal(Text.Format("CoreErrorCode_NetworkConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForCli(configuration));
-        Assert.Equal(Text.Format("DesktopConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForDesktop(configuration));
+        Assert.Equal(Text.Format("Diagnostics.Core.NetworkConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForCli(configuration));
+        Assert.Equal(Text.Format("Diagnostics.Desktop.ConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForDesktop(configuration));
     }
 
     [Fact]
@@ -124,7 +127,7 @@ public sealed class LocalizationTests
         {
             var error = new CoreException(code);
             string cli = DiagnosticText.ForCli(error), desktop = DiagnosticText.ForDesktop(error);
-            Assert.NotEqual(Text.Get("UnknownCoreError"), cli);
+            Assert.NotEqual(Text.Get("Diagnostics.Core.Unknown"), cli);
             Assert.False(string.IsNullOrWhiteSpace(cli));
             Assert.False(string.IsNullOrWhiteSpace(desktop));
             Assert.DoesNotContain("{0}", cli);
@@ -165,7 +168,7 @@ public sealed class LocalizationTests
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
-            Assert.Equal("国服", Text.Get("ServiceChina"));
+            Assert.Equal("国服", Text.Get("Reference.Services.China"));
         }
         finally { CultureInfo.CurrentUICulture = original; }
     }
@@ -177,8 +180,8 @@ public sealed class LocalizationTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Contains("1.234", Text.Format("ConversionCompleted", 1234, 0));
-            Assert.Contains("1,234", Text.FormatInvariant("HashProgress", 1.5, 1234, 1234, 1.5, 2.5));
+            Assert.Contains("1.234", Text.Format("Cli.Output.ConversionCompleted", 1234, 0));
+            Assert.Contains("1,234", Text.FormatInvariant("Cli.Progress.Hash", 1.5, 1234, 1234, 1.5, 2.5));
         }
         finally { CultureInfo.CurrentCulture = original; }
     }

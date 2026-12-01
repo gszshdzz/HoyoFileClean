@@ -18,7 +18,7 @@ GUI 正式扫描前须成功执行“读取游戏并加载预置排除”，未�
     Pattern: @"^[ \t]*game_version[ \t]*=[ \t]*(?<value>[^\r\n]*)",
     CanCompare: true,
     Meanings: new() { ["version"] = new(FromDetection: true,
-        LabelTextId: "IdentificationLabelVersion") })
+        LabelTextId: "Identification.Labels.Version") })
 ```
 
 - `Paths` 是相对游戏根目录的候选路径；允许 `./` 前缀，不允许越界、绝对路径或通配符。调用方传入文件表时，不指定 `Pattern` 的规则精确匹配文件表；`Prefix: true` 匹配完整目录前缀，空目录不算命中。不打开资源正文。独立调用 `Identify` 未传文件表时仅检查配置候选：精确文件检查存在性，目录前缀寻找首个非链接文件即停止；文本仍使用原有大小限制、解析与共用含义校验。GUI 预读取使用这一候选模式，正式扫描携带其结果，扫描器统一处理扫描排除和链接；预读取不建立全目录文件清单，也不把预置排除应用到识别候选。
@@ -34,8 +34,8 @@ GUI 正式扫描前须成功执行“读取游戏并加载预置排除”，未�
 ```csharp
 ["exe_hk4e_cn"] = new(["YuanShen.exe"], Meanings: new()
     {
-        ["game"] = new("hk4e", LabelTextId: "IdentificationLabelGame"),
-        ["biz"] = new("hk4e_cn", LabelTextId: "IdentificationLabelGame")
+        ["game"] = new("hk4e", LabelTextId: "Identification.Labels.Game"),
+        ["biz"] = new("hk4e_cn", LabelTextId: "Identification.Labels.Game")
     })
 ```
 

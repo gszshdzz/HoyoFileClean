@@ -4,16 +4,16 @@ namespace HoyoFileClean.Desktop;
 
 public sealed partial class MainForm
 {
-    private readonly RadioButton scanGameSource = new() { Name = "ScanGameSource", Text = L.Get("ScanGameSourceLabel"), AutoSize = true, Checked = true };
-    private readonly RadioButton importGameSource = new() { Name = "ImportGameSource", Text = L.Get("ImportJsonSourceLabel"), AutoSize = true };
+    private readonly RadioButton scanGameSource = new() { Name = "ScanGameSource", Text = L.Get("Desktop.Scan.ScanGameSourceLabel"), AutoSize = true, Checked = true };
+    private readonly RadioButton importGameSource = new() { Name = "ImportGameSource", Text = L.Get("Desktop.Scan.ImportJsonSourceLabel"), AutoSize = true };
     private readonly TextBox gameJson = new() { Name = "GameJson" };
     private readonly TextBox exclusionJson = new() { Name = "ExclusionJson" };
     private readonly TextBox excludedDirectoryInput = new() { Name = "ExcludedDirectoryInput" };
     private readonly TextBox excludedFileInput = new() { Name = "ExcludedFileInput" };
-    private readonly Button loadGamePreset = MakeButton(L.Get("LoadGamePresetAction"), "LoadGamePreset");
+    private readonly Button loadGamePreset = MakeButton(L.Get("Desktop.Scan.Presets.LoadGamePresetAction"), "LoadGamePreset");
     private readonly Func<IEnumerable<(string Biz, string Path)>> readInstallations;
     private readonly ComboBox detectedGames = new() { Name = "DetectedGames", DropDownStyle = ComboBoxStyle.DropDownList,
-        AccessibleName = L.Get("DetectedGamesLabel") };
+        AccessibleName = L.Get("Desktop.Scan.Detection.DetectedGamesLabel") };
     private GameIdentification? previewIdentification;
     private GameIdentification? loadedIdentification;
     private readonly HashSet<string> presetDirectories = new(StringComparer.OrdinalIgnoreCase);
@@ -26,30 +26,30 @@ public sealed partial class MainForm
         AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, RowCount = 2, Visible = false };
     private Panel scanOptions = null!;
     private TableLayoutPanel gameJsonRow = null!;
-    private readonly Button readGame = MakeButton(L.Get("ScanAction"), "ReadGame");
-    private readonly Button cancelScan = MakeButton(L.Get("Button_CancelScan"), "CancelScan");
+    private readonly Button readGame = MakeButton(L.Get("Desktop.Scan.Actions.Scan"), "ReadGame");
+    private readonly Button cancelScan = MakeButton(L.Get("Desktop.Scan.Progress.CancelScan"), "CancelScan");
     private readonly Label identificationResult = new() { Name = "IdentificationResult", AutoSize = true, Dock = DockStyle.Top };
 
     private Panel BuildScanPage()
     {
         var input = CompactGameInputs();
         using var inputBatch = new LayoutBatch(input);
-        heavy.Text = L.Get("HeavyScanLabel");
+        heavy.Text = L.Get("Desktop.Scan.HeavyScanLabel");
         input.Controls.Add(Buttons(scanGameSource, importGameSource));
-        Button browse = MakeButton(L.Get("Button_BrowseGame"), "BrowseGame");
+        Button browse = MakeButton(L.Get("Desktop.Common.Actions.Browse"), "BrowseGame");
         browse.Click += (_, _) => BrowseDirectory(gameRoot);
-        input.Controls.Add(LabeledRow(L.Get("GameRootLabel"), gameRoot, browse));
+        input.Controls.Add(LabeledRow(L.Get("Desktop.Scan.GameRootLabel"), gameRoot, browse));
         EnablePathDrop(gameRoot, directory: true);
-        Button detect = MakeButton(L.Get("DetectGamesAction"), "DetectGames");
+        Button detect = MakeButton(L.Get("Desktop.Scan.Detection.DetectGamesAction"), "DetectGames");
         detect.Click += async (_, _) => await DetectGamesAsync();
         detectedGames.SelectedIndexChanged += (_, _) =>
         {
             if (!session.IsBusy && detectedGames.SelectedItem is InstalledGame game) gameRoot.Text = game.Path;
         };
-        input.Controls.Add(LabeledRow(L.Get("DetectedGamesLabel"), detectedGames, detect));
-        Button browseJson = MakeButton(L.Get("Button_BrowseGame"), "BrowseGameJson");
+        input.Controls.Add(LabeledRow(L.Get("Desktop.Scan.Detection.DetectedGamesLabel"), detectedGames, detect));
+        Button browseJson = MakeButton(L.Get("Desktop.Common.Actions.Browse"), "BrowseGameJson");
         browseJson.Click += (_, _) => BrowseFile(gameJson, json: true);
-        gameJsonRow = LabeledRow(L.Get("HistoricalScanJsonLabel"), gameJson, browseJson);
+        gameJsonRow = LabeledRow(L.Get("Desktop.Scan.HistoricalScanJsonLabel"), gameJson, browseJson);
         input.Controls.Add(gameJsonRow);
         EnablePathDrop(gameJson, directory: false);
         gameJson.TextChanged += (_, _) => GameChanged();
@@ -59,22 +59,22 @@ public sealed partial class MainForm
         {
             session.CancelOperation();
             RefreshView();
-            status.Text = L.Get("CancellingScan");
+            status.Text = L.Get("Desktop.Scan.Progress.CancellingScan");
         };
         TableLayoutPanel actions = OperationActions("ScanActions", cancelScan, loadGamePreset, readGame, heavy);
         input.Controls.Add(identificationResult);
 
         var options = CompactGameInputs();
         using var optionsBatch = new LayoutBatch(options);
-        Button browseRules = MakeButton(L.Get("Button_BrowseGame"), "BrowseExclusionJson");
+        Button browseRules = MakeButton(L.Get("Desktop.Common.Actions.Browse"), "BrowseExclusionJson");
         browseRules.Click += (_, _) => BrowseFile(exclusionJson, json: true);
-        Button importRules = MakeButton(L.Get("Button_ImportExclusionRules"), "ImportExclusionRules");
+        Button importRules = MakeButton(L.Get("Desktop.Scan.Exclusions.Import"), "ImportExclusionRules");
         importRules.Click += async (_, _) => await ImportExclusionRulesAsync();
-        Button exportRules = MakeButton(L.Get("Button_ExportExclusionRules"), "ExportExclusionRules");
+        Button exportRules = MakeButton(L.Get("Desktop.Scan.Exclusions.Export"), "ExportExclusionRules");
         exportRules.Click += async (_, _) => await ExportExclusionRulesAsync();
-        options.Controls.Add(LabeledRow(L.Get("ExclusionRulesJsonLabel"), exclusionJson, browseRules, importRules, exportRules));
+        options.Controls.Add(LabeledRow(L.Get("Desktop.Scan.Exclusions.JsonLabel"), exclusionJson, browseRules, importRules, exportRules));
         EnablePathDrop(exclusionJson, directory: false);
-        Label exclusionHint = Note(L.Get("ExclusionPathHint"));
+        Label exclusionHint = Note(L.Get("Desktop.Scan.Exclusions.ExclusionPathHint"));
         exclusionHint.Padding = Padding.Empty;
         options.Controls.Add(exclusionHint);
 
@@ -87,7 +87,7 @@ public sealed partial class MainForm
         lists.Controls.Add(BuildExclusionEditor(false), 1, 0);
         scanOptions = new Panel { Dock = DockStyle.Fill };
         scanOptions.Controls.Add(GameReadingRows([options, lists], 1));
-        Label scanFileStatus = Note(L.Get("ScanFileCountLabel")), scanByteStatus = Note(L.Get("ScanByteCountLabel"));
+        Label scanFileStatus = Note(L.Get("Desktop.Scan.ScanFileCountLabel")), scanByteStatus = Note(L.Get("Desktop.Scan.ScanByteCountLabel"));
         scanFileStatus.Padding = scanByteStatus.Padding = Padding.Empty;
         scanFileStatus.Margin = scanByteStatus.Margin = Padding.Empty;
         TableLayoutPanel results = scanProgressPanel;
@@ -123,9 +123,9 @@ public sealed partial class MainForm
         TextBox entry = directory ? excludedDirectoryInput : excludedFileInput;
         ListBox list = directory ? excludedDirectories : excludedFiles;
         string suffix = directory ? "Directory" : "File";
-        Button browse = MakeButton(L.Get("Button_BrowseGame"), "BrowseExcluded" + suffix);
+        Button browse = MakeButton(L.Get("Desktop.Common.Actions.Browse"), "BrowseExcluded" + suffix);
         browse.Click += (_, _) => { if (directory) BrowseDirectory(entry); else BrowseFile(entry); };
-        Button add = MakeButton(L.Get("AddAction"), "AddExcluded" + suffix);
+        Button add = MakeButton(L.Get("Desktop.Common.Actions.Add"), "AddExcluded" + suffix);
         add.Click += (_, _) => AddExclusion(entry, list);
         entry.KeyDown += (_, args) =>
         {
@@ -133,7 +133,7 @@ public sealed partial class MainForm
             args.SuppressKeyPress = true;
             AddExclusion(entry, list);
         };
-        Button remove = MakeButton(L.Get("Button_RemoveManifest"), "RemoveExcluded" + suffix);
+        Button remove = MakeButton(L.Get("Desktop.Common.Actions.RemoveSelected"), "RemoveExcluded" + suffix);
         remove.Click += (_, _) =>
         {
             if (session.IsBusy || list.SelectedItems.Count == 0) return;
@@ -147,7 +147,7 @@ public sealed partial class MainForm
         EnablePathDrop(entry, directory);
         var input = CompactGameInputs();
         using var inputBatch = new LayoutBatch(input);
-        input.Controls.Add(Buttons(Note(directory ? L.Get("ExcludedDirectoriesLabel") : L.Get("ExcludedFilesLabel")), add, remove));
+        input.Controls.Add(Buttons(Note(directory ? L.Get("Desktop.Scan.Exclusions.ExcludedDirectoriesLabel") : L.Get("Desktop.Scan.Exclusions.ExcludedFilesLabel")), add, remove));
         input.Controls.Add(PathRow(entry, browse));
         EnableExclusionDrop(list, directory);
         return GameReadingRows([input, list], 1);
@@ -211,7 +211,7 @@ public sealed partial class MainForm
                 GameChanged();
             }
             catch (Exception error) when (error is CoreException or ArgumentException or NotSupportedException)
-            { status.Text = L.Get("ExclusionDropRejected"); }
+            { status.Text = L.Get("Desktop.Scan.Exclusions.ExclusionDropRejected"); }
         };
     }
 
@@ -234,15 +234,15 @@ public sealed partial class MainForm
 
     private void BrowseDirectory(TextBox target)
     {
-        using var dialog = new FolderBrowserDialog { Description = L.Get("SelectDirectoryDialogTitle"), UseDescriptionForTitle = true,
+        using var dialog = new FolderBrowserDialog { Description = L.Get("Desktop.Scan.Exclusions.SelectDirectoryDialogTitle"), UseDescriptionForTitle = true,
             ShowNewFolderButton = false, SelectedPath = gameRoot.Text.Trim() };
         if (dialog.ShowDialog(this) == DialogResult.OK) target.Text = dialog.SelectedPath;
     }
 
     private void BrowseFile(TextBox target, bool json = false)
     {
-        using var dialog = new OpenFileDialog { Title = json ? L.Get("SelectJsonDialogTitle") : L.Get("SelectExcludedFileDialogTitle"),
-            InitialDirectory = gameRoot.Text.Trim(), Filter = json ? L.Get("JsonFileFilter") : L.Get("AllFileFilter") };
+        using var dialog = new OpenFileDialog { Title = json ? L.Get("Desktop.Common.SelectJsonDialogTitle") : L.Get("Desktop.Scan.Exclusions.SelectExcludedFileDialogTitle"),
+            InitialDirectory = gameRoot.Text.Trim(), Filter = json ? L.Get("Desktop.Common.JsonFileFilter") : L.Get("Desktop.Common.AllFileFilter") };
         if (dialog.ShowDialog(this) == DialogResult.OK) target.Text = dialog.FileName;
     }
 
@@ -268,7 +268,7 @@ public sealed partial class MainForm
             GameChanged();
         }
         catch (Exception error) when (error is CoreException or ArgumentException or NotSupportedException)
-        { status.Text = L.Get("AddExclusionFailed"); }
+        { status.Text = L.Get("Desktop.Scan.Exclusions.AddExclusionFailed"); }
     }
 
     private void MergeExclusions(ListBox list, IEnumerable<string> paths)
@@ -292,16 +292,16 @@ public sealed partial class MainForm
             MergeExclusions(excludedFiles, rules.Files);
             GameChanged();
         });
-        status.Text = L.Get("ImportingExclusionRules");
+        status.Text = L.Get("Desktop.Scan.Exclusions.Importing");
         RefreshView();
         try
         {
             await operation;
-            status.Text = L.Get("ExclusionRulesImported");
+            status.Text = L.Get("Desktop.Scan.Exclusions.Imported");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
             or CoreException or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { status.Text = L.Get("ExclusionRulesImportFailed"); }
+        { status.Text = L.Get("Desktop.Scan.Exclusions.ImportFailed"); }
         finally { RefreshView(); }
     }
 
@@ -309,7 +309,7 @@ public sealed partial class MainForm
     {
         using var dialog = new SaveFileDialog
         {
-            Title = L.Get("Button_ExportExclusionRules"), Filter = L.Get("JsonFileFilter"),
+            Title = L.Get("Desktop.Scan.Exclusions.Export"), Filter = L.Get("Desktop.Common.JsonFileFilter"),
             DefaultExt = "json", AddExtension = true, FileName = "exclusion-rules.json", OverwritePrompt = false
         };
         return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.FileName : null;
@@ -320,16 +320,16 @@ public sealed partial class MainForm
         if (session.IsBusy || chooseExclusionOutput(this) is not { } path) return;
         var rules = new ExclusionRules(excludedDirectories.Items.Cast<string>().ToArray(), excludedFiles.Items.Cast<string>().ToArray());
         Task operation = session.RunAsync(() => { rules.Write(path); return path; }, _ => { });
-        status.Text = L.Get("ExportingExclusionRules");
+        status.Text = L.Get("Desktop.Scan.Exclusions.Exporting");
         RefreshView();
         try
         {
             await operation;
-            status.Text = L.Format("SavedPath", path);
+            status.Text = L.Format("Common.Output.SavedPath", path);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
             or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { status.Text = L.Get("ExclusionRulesExportFailed"); }
+        { status.Text = L.Get("Desktop.Scan.Exclusions.ExportFailed"); }
         finally { RefreshView(); }
     }
 
@@ -339,17 +339,17 @@ public sealed partial class MainForm
         detectedGames.Items.Clear();
         Task operation = session.RunAsync(() => InstalledGameDetector.Detect(readInstallations()),
             games => detectedGames.Items.AddRange(games));
-        status.Text = L.Get("DetectingGames");
+        status.Text = L.Get("Desktop.Scan.Detection.DetectingGames");
         RefreshView();
         try
         {
             await operation;
-            status.Text = detectedGames.Items.Count == 0 ? L.Get("NoDetectedGames")
-                : L.Format("DetectedGamesCount", detectedGames.Items.Count);
+            status.Text = detectedGames.Items.Count == 0 ? L.Get("Desktop.Scan.Detection.NoDetectedGames")
+                : L.Format("Desktop.Scan.Detection.DetectedGamesCount", detectedGames.Items.Count);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            status.Text = L.Get("StepFailedPrefix") + DiagnosticText.ForDesktop(error);
+            status.Text = L.Get("Desktop.Wizard.StepFailedPrefix") + DiagnosticText.ForDesktop(error);
         }
         finally { RefreshView(); }
     }
@@ -358,7 +358,7 @@ public sealed partial class MainForm
     {
         if (session.IsBusy) return;
         string root = gameRoot.Text.Trim();
-        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("GameRootRequired"); return; }
+        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("Desktop.Scan.GameRootRequired"); return; }
         previewIdentification = null;
         loadedIdentification = null;
         ClearPreset();
@@ -372,8 +372,8 @@ public sealed partial class MainForm
             ReplacePreset(excludedFiles, presetFiles, preset?.ScanFiles ?? []);
             previewIdentification = identification;
             loadedIdentification = identification;
-        }, L.Get("IdentifyingBeforeScan"), DesktopOperation.Scan,
-            completedMessage: () => L.Get(hasPreset ? "GamePresetLoaded" : "GamePresetUnavailable"));
+        }, L.Get("Desktop.Scan.Progress.IdentifyingBeforeScan"), DesktopOperation.Scan,
+            completedMessage: () => L.Get(hasPreset ? "Desktop.Scan.Presets.GamePresetLoaded" : "Desktop.Scan.Presets.GamePresetUnavailable"));
     }
 
     private static void ReplacePreset(ListBox list, HashSet<string> previous, IEnumerable<string> paths)

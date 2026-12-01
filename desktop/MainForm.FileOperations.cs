@@ -9,13 +9,13 @@ public sealed partial class MainForm
         if (!request.Files.SequenceEqual(session.SelectedRows)
             || !string.Equals(request.Root, game.Sources[0].Scan!.Root, StringComparison.OrdinalIgnoreCase))
         {
-            status.Text = L.Get("FileOperationOutsideSelection");
+            status.Text = L.Get("Desktop.FileOperation.Errors.OutsideSelection");
             return;
         }
         FileOperationResult? result = null;
         await RunWorkAsync(() => FileOperationExecutor.Execute(request, game), value => result = value,
-            L.Get("FileOperationRunning"), () => result?.Error
-                ?? L.Format("FileOperationFinished", result?.SucceededCount ?? 0, request.Files.Count));
+            L.Get("Desktop.FileOperation.Status.Running"), () => result?.Error
+                ?? L.Format("Desktop.FileOperation.Status.Finished", result?.SucceededCount ?? 0, request.Files.Count));
         // Even an unexpected failure might have changed disk state. Never reuse that scan.
         if (result is null || result.ExecutionStarted) session.InvalidateGame();
         if (result is not null) fileOperations.ShowResult(request, result, game);

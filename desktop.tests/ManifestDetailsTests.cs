@@ -142,7 +142,7 @@ public sealed class ManifestDetailsTests
         table.OpenDetails(0, 1);
         Assert.Equal(1, opened);
         table.ShowResults([(input, ReferenceState.Failed, null)]);
-        Assert.Equal(L.Get("UnavailableValue"), table.Rows[0].Cells["Entries"].FormattedValue);
+        Assert.Equal(L.Get("Desktop.Common.UnavailableValue"), table.Rows[0].Cells["Entries"].FormattedValue);
         table.OpenDetails(0, 1);
         Assert.Equal(1, opened);
         table.ShowParsedResults([input], [item]);
@@ -192,7 +192,7 @@ public sealed class ManifestDetailsTests
         byte[] before = File.ReadAllBytes(output);
         export.PerformClick();
         NativeTestHost.WaitUntil(() => export.Enabled);
-        Assert.Equal(L.Get("CoreErrorCode_OutputExists"), NativeTestHost.Find<Label>(dialog, "ExportStatus").Text);
+        Assert.Equal(L.Get("Diagnostics.Core.OutputExists"), NativeTestHost.Find<Label>(dialog, "ExportStatus").Text);
         Assert.Equal(before, File.ReadAllBytes(output));
         NativeTestHost.Find<Button>(dialog, "CloseManifestDetails").PerformClick();
         Assert.False(dialog.Visible);

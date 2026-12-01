@@ -18,7 +18,7 @@ internal sealed record NetworkConvertOptions(string OutputPath, string Service, 
                 if (++i >= args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith("--")) return false;
                 if (!values.TryAdd(key, args[i]))
                 {
-                    if (key == "--package") error = L.Get("OnePackageRequired");
+                    if (key == "--package") error = L.Get("Cli.Arguments.OnePackageRequired");
                     return false;
                 }
             }

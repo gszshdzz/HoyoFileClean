@@ -24,12 +24,12 @@ public sealed class FileOperationPanel : UserControl
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false,
         AllowUserToResizeRows = false, SelectionMode = DataGridViewSelectionMode.CellSelect,
         VirtualMode = true };
-    private readonly RadioButton recycle = new() { Name = "RecycleFiles", Text = L.Get("FileOperationRecycle"), Checked = true, AutoSize = true };
-    private readonly RadioButton delete = new() { Name = "DeleteFiles", Text = L.Get("FileOperationDelete"), AutoSize = true };
-    private readonly RadioButton move = new() { Name = "MoveFiles", Text = L.Get("FileOperationMove"), AutoSize = true };
+    private readonly RadioButton recycle = new() { Name = "RecycleFiles", Text = L.Get("Desktop.FileOperation.Recycle"), Checked = true, AutoSize = true };
+    private readonly RadioButton delete = new() { Name = "DeleteFiles", Text = L.Get("Desktop.FileOperation.Delete"), AutoSize = true };
+    private readonly RadioButton move = new() { Name = "MoveFiles", Text = L.Get("Desktop.FileOperation.Move"), AutoSize = true };
     private readonly TextBox destination = new() { Name = "MoveDestination", Width = 480 };
     private readonly FlowLayoutPanel address = new() { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
-    private readonly Button execute = new() { Name = "ConfirmFileOperation", Text = L.Get("FileOperationConfirmAction"), AutoSize = true };
+    private readonly Button execute = new() { Name = "ConfirmFileOperation", Text = L.Get("Desktop.FileOperation.Confirmation.Action"), AutoSize = true };
     private readonly Func<string, bool> confirm;
     private readonly Action<string> inputError;
     public event Action<FileOperationRequest>? OperationConfirmed;
@@ -38,20 +38,20 @@ public sealed class FileOperationPanel : UserControl
         Action<string>? locateFile = null)
     {
         this.session = session;
-        this.confirm = confirm ?? (message => MessageBox.Show(this, message, L.Get("FileOperationConfirmTitle"),
+        this.confirm = confirm ?? (message => MessageBox.Show(this, message, L.Get("Desktop.FileOperation.Confirmation.Title"),
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
-        this.inputError = inputError ?? (message => MessageBox.Show(this, message, L.Get("FileOperationInvalidInputTitle")));
+        this.inputError = inputError ?? (message => MessageBox.Show(this, message, L.Get("Desktop.FileOperation.Errors.InvalidInputTitle")));
         this.locateFile = path => WindowsFileLocator.Locate(this, path, locateFile, inputError);
         Name = "FileOperationPanel";
         Dock = DockStyle.Fill;
-        AddColumn("Category", L.Get("FileOperationCategoryColumn"), 100, 12);
-        AddColumn("Size", L.Get("FileOperationSizeColumn"), 110, 12);
+        AddColumn("Category", L.Get("Desktop.FileOperation.Columns.Category"), 100, 12);
+        AddColumn("Size", L.Get("Desktop.FileOperation.Columns.Size"), 110, 12);
         FileSizeCells.Configure(files);
-        AddColumn("SizeDifference", L.Get("FileOperationSizeComparisonColumn"), 80, 8);
-        AddColumn("HashDifference", L.Get("FileOperationHashComparisonColumn"), 100, 10);
-        AddColumn("State", L.Get("FileOperationStateColumn"), 80, 8);
-        AddColumn("Message", L.Get("FileOperationMessageColumn"), 120, 15);
-        AddColumn("Path", L.Get("FileOperationPathColumn"), 240, 35);
+        AddColumn("SizeDifference", L.Get("Desktop.FileOperation.Columns.SizeComparison"), 80, 8);
+        AddColumn("HashDifference", L.Get("Desktop.FileOperation.Columns.HashComparison"), 100, 10);
+        AddColumn("State", L.Get("Desktop.FileOperation.Columns.State"), 80, 8);
+        AddColumn("Message", L.Get("Desktop.FileOperation.Columns.Message"), 120, 15);
+        AddColumn("Path", L.Get("Desktop.FileOperation.Columns.Path"), 240, 35);
         files.CellValueNeeded += (_, args) =>
         {
             if (args.RowIndex < 0 || args.RowIndex >= displayedRows.Length) return;
@@ -60,16 +60,16 @@ public sealed class FileOperationPanel : UserControl
             {
                 0 => DifferenceText.CategoryName(row.Category),
                 1 => row.Game!.Size,
-                2 => L.Get(row.Reference is null ? "FileOperationNoCounterpart" :
-                    row.Game!.Size == row.Reference.Size ? "FileOperationEqual" : "FileOperationUnequal"),
-                3 => L.Get(row.Reference is null ? "FileOperationNoCounterpart" :
-                    row.Game!.Hash is null || row.Reference.Hash is null ? "FileOperationHashUnchecked" :
-                        string.Equals(row.Game.Hash, row.Reference.Hash, StringComparison.OrdinalIgnoreCase) ? "FileOperationEqual" : "FileOperationUnequal"),
-                4 => L.Get(operationResult is null ? "FileOperationPending" : operationResult.Files[args.RowIndex].State switch
+                2 => L.Get(row.Reference is null ? "Desktop.FileOperation.NoCounterpart" :
+                    row.Game!.Size == row.Reference.Size ? "Desktop.FileOperation.Equal" : "Desktop.FileOperation.Unequal"),
+                3 => L.Get(row.Reference is null ? "Desktop.FileOperation.NoCounterpart" :
+                    row.Game!.Hash is null || row.Reference.Hash is null ? "Desktop.FileOperation.HashUnchecked" :
+                        string.Equals(row.Game.Hash, row.Reference.Hash, StringComparison.OrdinalIgnoreCase) ? "Desktop.FileOperation.Equal" : "Desktop.FileOperation.Unequal"),
+                4 => L.Get(operationResult is null ? "Desktop.FileOperation.Status.Pending" : operationResult.Files[args.RowIndex].State switch
                 {
-                    FileOperationState.Succeeded => "FileOperationSucceeded",
-                    FileOperationState.Failed => "FileOperationFailed",
-                    _ => "FileOperationNotProcessed"
+                    FileOperationState.Succeeded => "Desktop.FileOperation.Status.Succeeded",
+                    FileOperationState.Failed => "Desktop.FileOperation.Status.Failed",
+                    _ => "Desktop.FileOperation.Status.NotProcessed"
                 }),
                 5 => operationResult?.Files[args.RowIndex].Message ?? "",
                 6 => FullPath(row),
@@ -87,7 +87,7 @@ public sealed class FileOperationPanel : UserControl
             {
                 if (resultKind != FileOperationKind.Move)
                 {
-                    WindowsFileLocator.ReportError(this, L.Get("FileLocationRemoved"), inputError);
+                    WindowsFileLocator.ReportError(this, L.Get("Desktop.Common.FileLocation.Removed"), inputError);
                     return;
                 }
                 this.locateFile(Path.Combine(resultDestination!, row.Path.Replace('/', Path.DirectorySeparatorChar)));
@@ -101,11 +101,11 @@ public sealed class FileOperationPanel : UserControl
         for (int i = 0; i < 4; i++) layout.RowStyles.Add(new(SizeType.AutoSize));
         var options = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         options.Controls.AddRange([recycle, delete, move]);
-        var browse = new Button { Text = L.Get("Button_BrowseGame"), AutoSize = true, Name = "BrowseMoveDestination" };
-        address.Controls.AddRange([new Label { Text = L.Get("FileOperationDestinationLabel"), AutoSize = true }, destination, browse]);
+        var browse = new Button { Text = L.Get("Desktop.Common.Actions.Browse"), AutoSize = true, Name = "BrowseMoveDestination" };
+        address.Controls.AddRange([new Label { Text = L.Get("Desktop.FileOperation.DestinationLabel"), AutoSize = true }, destination, browse]);
         browse.Click += (_, _) =>
         {
-            using var dialog = new FolderBrowserDialog { Description = L.Get("FileOperationDestinationDialog") };
+            using var dialog = new FolderBrowserDialog { Description = L.Get("Desktop.FileOperation.DestinationDialog") };
             if (dialog.ShowDialog(this) == DialogResult.OK) destination.Text = dialog.SelectedPath;
         };
         move.CheckedChanged += (_, _) => address.Visible = move.Checked;
@@ -130,11 +130,11 @@ public sealed class FileOperationPanel : UserControl
             displayedRows = session.SelectedRows.ToArray();
             displayedRoot = session.Game?.Sources[0].Scan?.Root ?? "";
         }
-        summary.Text = session.IsBusy ? L.Get("FileOperationRunning") : operationResult is null
-            ? L.Format("SelectionSummary", session.SelectedCount, FileSizeText.Format(session.SelectedSize)) + L.Get("FileOperationSafetyHint")
-            : L.Format("FileOperationFinished", operationResult.SucceededCount, operationResult.Files.Count)
+        summary.Text = session.IsBusy ? L.Get("Desktop.FileOperation.Status.Running") : operationResult is null
+            ? L.Format("Desktop.Selection.Summary", session.SelectedCount, FileSizeText.Format(session.SelectedSize)) + L.Get("Desktop.FileOperation.SafetyHint")
+            : L.Format("Desktop.FileOperation.Status.Finished", operationResult.SucceededCount, operationResult.Files.Count)
                 + Environment.NewLine + (operationResult.Error ?? "")
-                + (operationResult.ExecutionStarted ? L.Get("FileOperationRescanRequired") : "");
+                + (operationResult.ExecutionStarted ? L.Get("Desktop.FileOperation.RescanRequired") : "");
         files.RowCount = displayedRows.Length;
         files.Invalidate();
         files.ClearSelection();
@@ -183,15 +183,15 @@ public sealed class FileOperationPanel : UserControl
             }
         }
         DifferenceRow[] rows = session.SelectedRows.ToArray();
-        var warnings = new List<string> { L.Get("FileOperationCommonWarning") };
+        var warnings = new List<string> { L.Get("Desktop.FileOperation.Warnings.Common") };
         int sharedCount = rows.Count(row => row.Category != DifferenceCategory.GameOnly);
-        if (sharedCount > 0) warnings.Add(L.Format("FileOperationRiskConfirmation", sharedCount));
+        if (sharedCount > 0) warnings.Add(L.Format("Desktop.FileOperation.Warnings.NonGameOnly", sharedCount));
         DifferenceRow[] hidden = rows.Where(row => session.IsResultHidden(row.Path)).ToArray();
-        if (hidden.Length > 0) warnings.Add(L.Format("FileOperationHiddenWarning", hidden.Length,
-            string.Join(L.Get("ListSeparator"), hidden.Take(PresentationOptions.FileOperationWarningExampleCount).Select(row => row.Path))));
-        if (kind == FileOperationKind.Recycle) warnings.Add(L.Get("FileOperationRecycleWarning"));
-        if (kind == FileOperationKind.Delete) warnings.Add(L.Get("FileOperationPermanentWarning"));
-        if (!confirm(L.Format("FileOperationWarnings", string.Join(Environment.NewLine + Environment.NewLine, warnings)))) return;
+        if (hidden.Length > 0) warnings.Add(L.Format("Desktop.FileOperation.Warnings.Hidden", hidden.Length,
+            string.Join(L.Get("Desktop.Common.ListSeparator"), hidden.Take(PresentationOptions.FileOperationWarningExampleCount).Select(row => row.Path))));
+        if (kind == FileOperationKind.Recycle) warnings.Add(L.Get("Desktop.FileOperation.Warnings.Recycle"));
+        if (kind == FileOperationKind.Delete) warnings.Add(L.Get("Desktop.FileOperation.Warnings.Permanent"));
+        if (!confirm(L.Format("Desktop.FileOperation.Warnings.Confirmation", string.Join(Environment.NewLine + Environment.NewLine, warnings)))) return;
         var hotDownloadWarnings = new List<string>();
         var hotDownloadDirectories = session.Identification is { } identification
             ? GameIdentifier.GetFilePreset(identification)?.HotDownloadDirectories ?? [] : [];
@@ -199,13 +199,13 @@ public sealed class FileOperationPanel : UserControl
         {
             string prefix = directory + "/";
             if (rows.Any(row => row.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-                hotDownloadWarnings.Add(L.Format("FileOperationHotDownloadWarning", directory));
+                hotDownloadWarnings.Add(L.Format("Desktop.FileOperation.Warnings.HotDownload", directory));
         }
-        string action = L.Get(kind == FileOperationKind.Move ? "FileOperationMove" :
-            kind == FileOperationKind.Delete ? "FileOperationDelete" : "FileOperationRecycleAction");
-        string message = L.Format("FileOperationConfirmation", action, session.SelectedCount, FileSizeText.Format(session.SelectedSize),
-            kind == FileOperationKind.Move ? L.Format("FileOperationTargetConfirmation", target) : "",
-            kind == FileOperationKind.Delete ? L.Get("FileOperationPermanentWarning") : "");
+        string action = L.Get(kind == FileOperationKind.Move ? "Desktop.FileOperation.Move" :
+            kind == FileOperationKind.Delete ? "Desktop.FileOperation.Delete" : "Desktop.FileOperation.RecycleAction");
+        string message = L.Format("Desktop.FileOperation.Confirmation.Message", action, session.SelectedCount, FileSizeText.Format(session.SelectedSize),
+            kind == FileOperationKind.Move ? L.Format("Desktop.FileOperation.Confirmation.Target", target) : "",
+            kind == FileOperationKind.Delete ? L.Get("Desktop.FileOperation.Warnings.Permanent") : "");
         if (hotDownloadWarnings.Count > 0)
             message = string.Join(Environment.NewLine, hotDownloadWarnings) + Environment.NewLine + Environment.NewLine + message;
         if (!confirm(message)) return;

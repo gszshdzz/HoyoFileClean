@@ -23,7 +23,7 @@ public sealed partial class MainForm
         if (networkSource.Checked) { await FetchAndParseNetworkAsync(); return; }
         ManifestTable table = localSource.Checked ? localManifests : manifests;
         ReferenceInput[] inputs = table.CheckedInputs;
-        if (inputs.Length == 0) { status.Text = L.Get("SelectFilesToParse"); return; }
+        if (inputs.Length == 0) { status.Text = L.Get("Desktop.Reference.Parsing.SelectFilesToParse"); return; }
         session.InvalidateReference();
         differences.Render();
         RefreshView();
@@ -37,8 +37,8 @@ public sealed partial class MainForm
             if (completed <= progress.Value) return;
             progress.Value = Math.Clamp(Math.Max(progress.Value, completed), 0, inputs.Length);
             status.Text = progress.Value == inputs.Length
-                ? L.Format("ParsingMergeProgress", inputs.Length, inputs.Length)
-                : L.Format("ParsingFileProgress", progress.Value, inputs.Length);
+                ? L.Format("Desktop.Reference.Parsing.ParsingMergeProgress", inputs.Length, inputs.Length)
+                : L.Format("Desktop.Reference.Parsing.ParsingFileProgress", progress.Value, inputs.Length);
         };
         refreshProgress.Start();
         ReferenceParser parser = referenceParser;
@@ -48,7 +48,7 @@ public sealed partial class MainForm
             progress.Value = inputs.Length;
             table.ShowParsedResults(inputs, result.Items);
             session.AcceptReference(result.GetSnapshot());
-        }, L.Format("ParsingStartProgress", inputs.Length), DesktopOperation.Parsing, totalFiles: inputs.Length,
+        }, L.Format("Desktop.Reference.Parsing.ParsingStartProgress", inputs.Length), DesktopOperation.Parsing, totalFiles: inputs.Length,
         onFinished: () =>
         {
             refreshProgress.Stop();
@@ -63,7 +63,7 @@ public sealed partial class MainForm
         if (loadedIdentification is not { } identification) return;
         previewIdentification = identification;
         string root = gameRoot.Text.Trim();
-        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("GameRootRequired"); return; }
+        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("Desktop.Scan.GameRootRequired"); return; }
         bool hashes = heavy.Checked;
         string[] dirs = excludedDirectories.Items.Cast<string>().ToArray(), files = excludedFiles.Items.Cast<string>().ToArray();
         long generation = ++scanGeneration;
@@ -72,7 +72,7 @@ public sealed partial class MainForm
             if (generation != scanGeneration || session.Operation != DesktopOperation.Scan
                 || !session.IsBusy || session.IsCancellationRequested) return;
             ShowScanProgress(value);
-            status.Text = L.Format("GameHashProgress", value.CompletedFiles, value.TotalFiles,
+            status.Text = L.Format("Desktop.Scan.Progress.GameHashProgress", value.CompletedFiles, value.TotalFiles,
                 FileSizeText.Format(value.ProcessedBytes), FileSizeText.Format(value.TotalBytes));
         });
         session.InvalidateGame();
@@ -89,7 +89,7 @@ public sealed partial class MainForm
         {
             session.AcceptGame(result.scan, root, result.identification);
             ShowScanProgress(new ScanProgress(result.scan.FileCount, result.scan.FileCount, result.scan.TotalSize, result.scan.TotalSize));
-        }, L.Get("GameScanRunning"), DesktopOperation.Scan, onFinished: () =>
+        }, L.Get("Desktop.Scan.Progress.Running"), DesktopOperation.Scan, onFinished: () =>
         {
             scanGeneration++;
             StopScanProgress();
@@ -109,8 +109,8 @@ public sealed partial class MainForm
     private async Task ImportGameAsync()
     {
         string root = gameRoot.Text.Trim(), path = gameJson.Text.Trim();
-        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("HistoricalRootRequired"); return; }
-        if (path.Length == 0) { status.Text = L.Get("HistoricalJsonRequired"); return; }
+        if (!Path.IsPathFullyQualified(root)) { status.Text = L.Get("Desktop.Scan.Import.HistoricalRootRequired"); return; }
+        if (path.Length == 0) { status.Text = L.Get("Desktop.Scan.Import.HistoricalJsonRequired"); return; }
         session.InvalidateGame();
         ResetScanProgress();
         await RunWorkAsync(() =>
@@ -121,7 +121,7 @@ public sealed partial class MainForm
         }, result =>
         {
             session.AcceptGame(result, root);
-        }, L.Get("HistoricalScanValidating"));
+        }, L.Get("Desktop.Scan.Import.HistoricalScanValidating"));
     }
 
     private async Task CompareAsync()
@@ -131,7 +131,7 @@ public sealed partial class MainForm
         await RunWorkAsync(() => FileComparer.Compare(game, reference), result =>
         {
             session.AcceptComparison(result);
-        }, L.Get("ComparisonRunning"));
+        }, L.Get("Desktop.Comparison.Running"));
     }
 
     private Task RunWorkAsync<T>(Func<T> work, Action<T> apply, string message,
@@ -160,23 +160,23 @@ public sealed partial class MainForm
             await operation;
             outcome = session.Step == 0 && session.Game is not null
                 ? ResultText.DescribeGameStatus(session.Game, importGameSource.Checked)
-                : completedMessage?.Invoke() ?? L.Get("StepCompleted");
+                : completedMessage?.Invoke() ?? L.Get("Desktop.Wizard.StepCompleted");
         }
         catch (OperationCanceledException) when (kind == DesktopOperation.Network && cancellation.IsCancellationRequested)
         {
-            outcome = L.Get("NetworkCancelled");
+            outcome = L.Get("Desktop.Reference.Network.NetworkCancelled");
         }
         catch (OperationCanceledException) when (kind == DesktopOperation.Parsing && cancellation.IsCancellationRequested)
         {
-            outcome = L.Get("ParsingCancelled");
+            outcome = L.Get("Desktop.Reference.Parsing.ParsingCancelled");
         }
         catch (OperationCanceledException) when (kind == DesktopOperation.Scan && cancellation.IsCancellationRequested)
         {
-            outcome = L.Get("ScanCancelled");
+            outcome = L.Get("Desktop.Scan.Progress.ScanCancelled");
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            outcome = L.Get("StepFailedPrefix") + DiagnosticText.ForDesktop(error);
+            outcome = L.Get("Desktop.Wizard.StepFailedPrefix") + DiagnosticText.ForDesktop(error);
         }
         finally
         {
@@ -226,7 +226,7 @@ public sealed partial class MainForm
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException or System.Security.SecurityException)
-        { status.Text = L.Get("AddFilesFailedPrefix") + DiagnosticText.ForDesktop(error); }
+        { status.Text = L.Get("Desktop.Reference.Manual.AddFilesFailedPrefix") + DiagnosticText.ForDesktop(error); }
     }
 
 }

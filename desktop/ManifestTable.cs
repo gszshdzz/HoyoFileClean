@@ -26,7 +26,7 @@ internal sealed class ManifestTable : DataGridView
     private bool[] hourBands = [];
     private readonly CheckBox selectAll = new()
     {
-        Name = "SelectAllManifests", AccessibleName = L.Get("SelectAllManifests"),
+        Name = "SelectAllManifests", AccessibleName = L.Get("Desktop.Reference.Table.SelectAll"),
         ThreeState = true, AutoCheck = false, AutoSize = true, Enabled = false
     };
 
@@ -47,16 +47,16 @@ internal sealed class ManifestTable : DataGridView
         {
             Name = "Checked", HeaderText = "", Width = 35, AutoSizeMode = DataGridViewAutoSizeColumnMode.None
         });
-        AddColumn("Name", L.Get("ManifestColumnName"), typeof(string), 8);
-        AddColumn("Modified", L.Get("ManifestColumnModified"), typeof(DateTime), 7);
-        AddColumn("Size", L.Get("ManifestColumnSize"), typeof(long), 3);
+        AddColumn("Name", L.Get("Desktop.Reference.Table.Columns.Name"), typeof(string), 8);
+        AddColumn("Modified", L.Get("Desktop.Reference.Table.Columns.Modified"), typeof(DateTime), 7);
+        AddColumn("Size", L.Get("Desktop.Reference.Table.Columns.Size"), typeof(long), 3);
         FileSizeCells.Configure(this);
-        AddColumn("State", L.Get("ManifestColumnState"), typeof(string), 3);
-        AddColumn("Game", L.Get("ManifestColumnGame"), typeof(string), 3);
-        AddColumn("Version", L.Get("ManifestColumnVersion"), typeof(string), 2);
-        AddColumn("Package", L.Get("ManifestColumnPackage"), typeof(string), 4);
-        AddColumn("Entries", L.Get("ManifestColumnEntryCount"), typeof(int), 3);
-        AddColumn("Branch", L.Get("ManifestColumnBranch"), typeof(string), 3);
+        AddColumn("State", L.Get("Desktop.Reference.Table.Columns.State"), typeof(string), 3);
+        AddColumn("Game", L.Get("Desktop.Reference.Table.Columns.Game"), typeof(string), 3);
+        AddColumn("Version", L.Get("Desktop.Reference.Table.Columns.Version"), typeof(string), 2);
+        AddColumn("Package", L.Get("Desktop.Reference.Table.Columns.Package"), typeof(string), 4);
+        AddColumn("Entries", L.Get("Desktop.Reference.Table.Columns.EntryCount"), typeof(int), 3);
+        AddColumn("Branch", L.Get("Desktop.Reference.Table.Columns.Branch"), typeof(string), 3);
         Controls.Add(selectAll);
         selectAll.Click += (_, _) => ToggleAll();
         Layout += (_, _) => PositionSelectAll();
@@ -85,7 +85,7 @@ internal sealed class ManifestTable : DataGridView
                 && !SystemInformation.HighContrast)
                 args.CellStyle!.BackColor = HourBandColor(args.CellStyle.BackColor, args.CellStyle.ForeColor);
             if (args.ColumnIndex != 2 || args.Value is not DateTime utc) return;
-            args.Value = utc.ToLocalTime().ToString(L.Get("ManifestModifiedFormat"));
+            args.Value = utc.ToLocalTime().ToString(L.Get("Desktop.Reference.Table.ManifestModifiedFormat"));
             args.FormattingApplied = true;
         };
         SelectionChanged += (_, _) => { if (!updating) ClearSelection(); };
@@ -249,7 +249,7 @@ internal sealed class ManifestTable : DataGridView
                     ["version"] = new([new("network", version)]),
                     ["package"] = new([new("network", input.Remote!.MatchingField)])
                 } } };
-            row.CreateCells(this, false, input.Remote!.Category, L.Get("UnavailableValue"),
+            row.CreateCells(this, false, input.Remote!.Category, L.Get("Desktop.Common.UnavailableValue"),
                 input.Remote.DownloadSize, StateText(ReferenceState.Unfetched), game, version, input.Remote.MatchingField, null!,
                 BranchText(input.Remote.Branch));
             return row;
@@ -350,16 +350,16 @@ internal sealed class ManifestTable : DataGridView
             bool attempted = Data(row).State is ReferenceState.Parsed or ReferenceState.Failed or ReferenceState.Cancelled;
             string? display = result?.Value;
             if (result is { Multiple: true, Conflict: false } && display is null)
-                display = string.Join(L.Get("ListSeparator"), result.Matches.Select(match => match.Value).Distinct(StringComparer.Ordinal));
-            row.Cells[column].Value = result is null ? (attempted ? L.Get("UnavailableValue") : null)
-                : result.Conflict ? L.Get("MetadataConflict") : display;
+                display = string.Join(L.Get("Desktop.Common.ListSeparator"), result.Matches.Select(match => match.Value).Distinct(StringComparer.Ordinal));
+            row.Cells[column].Value = result is null ? (attempted ? L.Get("Desktop.Common.UnavailableValue") : null)
+                : result.Conflict ? L.Get("Desktop.Reference.Table.MetadataConflict") : display;
             row.Cells[column].ToolTipText = result is null ? "" : string.Join(Environment.NewLine,
                 result.Matches.Select(match => $"{match.Id}: {match.Value}"));
             if (field == "game" && metadata is not null)
             {
                 ManifestMetadataField? biz = metadata.GetValueOrDefault("biz");
-                row.Cells[column].ToolTipText += Environment.NewLine + L.Get("ManifestOfficialBizLabel") + ": "
-                    + (biz is null ? L.Get("UnavailableValue") : biz.Conflict ? L.Get("MetadataConflict") : biz.Value);
+                row.Cells[column].ToolTipText += Environment.NewLine + L.Get("Desktop.Reference.Table.ManifestOfficialBizLabel") + ": "
+                    + (biz is null ? L.Get("Desktop.Common.UnavailableValue") : biz.Conflict ? L.Get("Desktop.Reference.Table.MetadataConflict") : biz.Value);
                 if (biz is not null) row.Cells[column].ToolTipText += Environment.NewLine
                     + string.Join(Environment.NewLine, biz.Matches.Select(match => $"{match.Id}: {match.Value}"));
             }
@@ -372,14 +372,14 @@ internal sealed class ManifestTable : DataGridView
         row.Cells["State"].Value = StateText(state);
         // Keep data numeric/null; the native null-display style owns presentation and repainting.
         row.Cells["Entries"].Style.NullValue = state is ReferenceState.Failed or ReferenceState.Cancelled
-            ? L.Get("UnavailableValue") : "";
+            ? L.Get("Desktop.Common.UnavailableValue") : "";
     }
 
     private static ManifestRow Data(DataGridViewRow row) => (ManifestRow)row.Tag!;
 
     internal static string BranchText(string? branch) => L.Get(branch is not null
         && PresentationOptions.ManifestBranchTextIds.TryGetValue(branch, out string? textId)
-            ? textId : "UnavailableValue");
+            ? textId : "Desktop.Common.UnavailableValue");
 
     private sealed class ManifestRow(ReferenceInput input)
     {
@@ -391,13 +391,13 @@ internal sealed class ManifestTable : DataGridView
 
     internal static string StateText(ReferenceState state) => L.Get(state switch
     {
-        ReferenceState.Unparsed => "StateUnparsed",
-        ReferenceState.Unfetched => "StateUnfetched",
-        ReferenceState.Pending => "StatePending",
-        ReferenceState.Fetching => "StateFetching",
-        ReferenceState.Parsed => "StateParsed",
-        ReferenceState.Failed => "StateFailed",
-        ReferenceState.Cancelled => "StateCancelled",
+        ReferenceState.Unparsed => "Desktop.Reference.Table.Status.Unparsed",
+        ReferenceState.Unfetched => "Desktop.Reference.Table.Status.Unfetched",
+        ReferenceState.Pending => "Desktop.Reference.Table.Status.Pending",
+        ReferenceState.Fetching => "Desktop.Reference.Table.Status.Fetching",
+        ReferenceState.Parsed => "Desktop.Reference.Table.Status.Parsed",
+        ReferenceState.Failed => "Desktop.Reference.Table.Status.Failed",
+        ReferenceState.Cancelled => "Desktop.Reference.Table.Status.Cancelled",
         _ => throw new ArgumentOutOfRangeException(nameof(state))
     });
 }

@@ -7,11 +7,11 @@ public sealed class IdentificationEvaluatorTests
     private static Dictionary<string, Dictionary<string, IdentificationMeaning>> Meanings(bool retainConflicts = false,
         bool multiple = false) => new()
     {
-        ["first"] = new() { ["biz"] = new("hk4e_cn", LabelTextId: "IdentificationLabelGame", Required: true,
+        ["first"] = new() { ["biz"] = new("hk4e_cn", LabelTextId: "Identification.Labels.Game", Required: true,
             Multiple: multiple, RetainConflicts: retainConflicts) },
-        ["corroboration"] = new() { ["biz"] = new("hk4e_cn", LabelTextId: "IdentificationLabelGame", Required: true,
+        ["corroboration"] = new() { ["biz"] = new("hk4e_cn", LabelTextId: "Identification.Labels.Game", Required: true,
             Multiple: multiple, RetainConflicts: retainConflicts) },
-        ["other"] = new() { ["biz"] = new("hk4e_global", LabelTextId: "IdentificationLabelGame", Required: true,
+        ["other"] = new() { ["biz"] = new("hk4e_global", LabelTextId: "Identification.Labels.Game", Required: true,
             Multiple: multiple, RetainConflicts: retainConflicts) }
     };
 

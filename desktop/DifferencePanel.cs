@@ -13,12 +13,12 @@ public sealed class DifferencePanel : UserControl
         SelectionMode = DataGridViewSelectionMode.CellSelect, BackgroundColor = SystemColors.Window,
         BorderStyle = BorderStyle.None, CellBorderStyle = DataGridViewCellBorderStyle.None, VirtualMode = true, ReadOnly = true
     };
-    private readonly CheckBox showHidden = new() { Name = "ShowHiddenResults", Text = L.Get("ShowHiddenResults"), AutoSize = true };
+    private readonly CheckBox showHidden = new() { Name = "ShowHiddenResults", Text = L.Get("Desktop.Differences.Filters.ShowHidden"), AutoSize = true };
     private readonly Label selection = new() { Name = "SelectionSummary", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 8) };
     private readonly Dictionary<DifferenceCategory, Button> filters = [];
     private readonly CheckBox selectAll = new()
     {
-        Name = "SelectAllResults", AccessibleName = L.Get("SelectAllResults"),
+        Name = "SelectAllResults", AccessibleName = L.Get("Desktop.Differences.Selection.SelectAll"),
         ThreeState = true, AutoCheck = false, AutoSize = true, Enabled = false
     };
     private readonly HashSet<string> collapsed = new(StringComparer.OrdinalIgnoreCase);
@@ -61,9 +61,9 @@ public sealed class DifferencePanel : UserControl
         }
         top.Controls.Add(showHidden);
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Selected", HeaderText = "", Width = 32, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, ThreeState = true, ValueType = typeof(CheckState) });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Game", HeaderText = L.Get("GameTreeHeading"), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Game", HeaderText = L.Get("Desktop.Differences.GameTreeHeading"), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "", ReadOnly = true, Width = 38, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, SortMode = DataGridViewColumnSortMode.NotSortable });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Reference", HeaderText = L.Get("ReferenceTreeHeading"), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Reference", HeaderText = L.Get("Desktop.Differences.ReferenceTreeHeading"), ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
         grid.Columns[2].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         grid.Controls.Add(selectAll);
         selectAll.Click += (_, _) =>
@@ -139,7 +139,7 @@ public sealed class DifferencePanel : UserControl
             args.ToolTipText = args.ColumnIndex switch
             {
                 1 or 3 => row.Path,
-                2 when row.Category == DifferenceCategory.Equal => L.Get(row.Game?.Hash is not null && row.Reference?.Hash is not null ? "ResultEqualHashHint" : "ResultEqualSizeHint"),
+                2 when row.Category == DifferenceCategory.Equal => L.Get(row.Game?.Hash is not null && row.Reference?.Hash is not null ? "Desktop.Differences.ResultEqualHashHint" : "Desktop.Differences.ResultEqualSizeHint"),
                 2 => CategoryName(row.Category), _ => ""
             };
         };
@@ -173,7 +173,7 @@ public sealed class DifferencePanel : UserControl
         {
             int count = displayRows.Count(row => row.Category == category);
             bool active = session.Filters.Contains(category);
-            button.Text = (active ? "✓ " : "") + L.Format("ResultFilterCount", CategoryName(category), count);
+            button.Text = (active ? "✓ " : "") + L.Format("Desktop.Differences.Filters.CountFormat", CategoryName(category), count);
             button.BackColor = active ? SystemColors.ControlLight : SystemColors.Control;
         }
         RefreshSelection();
@@ -294,7 +294,7 @@ public sealed class DifferencePanel : UserControl
             selectAll.Enabled = !session.IsBusy && root.SelectableCount > 0;
             selectAll.CheckState = root.CheckState;
             grid.InvalidateColumn(0);
-            selection.Text = L.Format("SelectionSummary", session.SelectedCount, FileSizeText.Format(session.SelectedSize));
+            selection.Text = L.Format("Desktop.Selection.Summary", session.SelectedCount, FileSizeText.Format(session.SelectedSize));
         }
         finally { rendering = previous; }
     }

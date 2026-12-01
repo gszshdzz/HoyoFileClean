@@ -9,7 +9,7 @@ internal static class GameIdentificationRules
         {
             ["ini_version"] = new(["config.ini"],
                 @"^[ \t]*game_version[ \t]*=[ \t]*(?<value>[^\r\n]*)", CanCompare: true,
-                Meanings: new() { ["version"] = new(FromDetection: true, LabelTextId: "IdentificationLabelVersion") }),
+                Meanings: new() { ["version"] = new(FromDetection: true, LabelTextId: "Identification.Labels.Version") }),
             ["ini_channel"] = new(["config.ini"],
                 @"^[ \t]*channel[ \t]*=[ \t]*(?<value>[^\r\n]*)", CanCompare: false),
             ["ini_sub_channel"] = new(["config.ini"],
@@ -17,11 +17,11 @@ internal static class GameIdentificationRules
             ["ini_game_id"] = new(["config.ini"],
                 @"^[ \t]*uapc[ \t]*=[ \t]*(?<value>[^\r\n]*)", CanCompare: false,
                 JsonObjectKeys: true, IgnoredKeys: ["hyp"],
-                Meanings: new() { ["biz"] = new(FromDetection: true, LabelTextId: "IdentificationLabelGame") }),
+                Meanings: new() { ["biz"] = new(FromDetection: true, LabelTextId: "Identification.Labels.Game") }),
             ["ini_plugin_version"] = new(["config.ini"],
                 @"^[ \t]*plugin_(?<item>[^\s=]+)_version[ \t]*=[ \t]*(?<value>[^\r\n]*)", CanCompare: true,
-                Meanings: new() { ["plugins"] = new(FromDetection: true, LabelTextId: "IdentificationLabelPlugins",
-                    Multiple: true, DisplayFormatTextId: "IdentificationPluginVersion") }),
+                Meanings: new() { ["plugins"] = new(FromDetection: true, LabelTextId: "Identification.Labels.Plugins",
+                    Multiple: true, DisplayFormatTextId: "Identification.Display.PluginVersion") }),
             ["exe_hk4e_cn"] = new(["YuanShen.exe"], Meanings: Identity("hk4e", "hk4e_cn", "game")),
             ["exe_hk4e_global"] = new(["GenshinImpact.exe"], Meanings: Identity("hk4e", "hk4e_global", "game")),
             ["exe_hkrpg"] = new(["StarRail.exe"], Meanings: Identity("hkrpg", package: "game")),
@@ -51,10 +51,10 @@ internal static class GameIdentificationRules
     {
         var meanings = new Dictionary<string, IdentificationMeaning>
         {
-            ["game"] = new(game, LabelTextId: "IdentificationLabelGame")
+            ["game"] = new(game, LabelTextId: "Identification.Labels.Game")
         };
-        if (biz is not null) meanings["biz"] = new(biz, LabelTextId: "IdentificationLabelGame");
-        if (package is not null) meanings["package"] = new(package, LabelTextId: "IdentificationLabelPackages", Multiple: true);
+        if (biz is not null) meanings["biz"] = new(biz, LabelTextId: "Identification.Labels.Game");
+        if (package is not null) meanings["package"] = new(package, LabelTextId: "Identification.Labels.Packages", Multiple: true);
         return meanings;
     }
 }

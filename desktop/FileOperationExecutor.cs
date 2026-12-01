@@ -33,7 +33,7 @@ public static class FileOperationExecutor
             WizardSession.ValidateGameInput(game, request.Root);
             string root = WindowsDirectoryLease.Normalize(request.Root);
             if (!Enum.IsDefined(request.Kind) || request.Files.Count == 0)
-                throw new FileOperationException("FileOperationInvalidRequest");
+                throw new FileOperationException("Desktop.FileOperation.Errors.InvalidRequest");
             FilePathRules.ValidatePaths(request.Files.Select(row => row.Path));
             if (request.Kind == FileOperationKind.Move)
                 target = ValidateMoveDestination(root, request.Destination ?? "", directories);
@@ -45,7 +45,7 @@ public static class FileOperationExecutor
                 string relative = FilePathRules.NormalizeRelative(row.Path);
                 if (!row.CanSelect || !game.Files.TryGetValue(relative, out ManifestFile? scanned)
                     || scanned != row.Game || game.IsOutsideScope(relative))
-                    throw new FileOperationException("FileOperationOutsideSelection");
+                    throw new FileOperationException("Desktop.FileOperation.Errors.OutsideSelection");
                 string source = Path.Combine(root, relative);
                 directories.Pin(Path.GetDirectoryName(source)!);
                 using var input = WindowsSourceFile.Open(source);
@@ -63,17 +63,17 @@ public static class FileOperationExecutor
                 using var input = WindowsSourceFile.Open(source, allowDelete: request.Kind == FileOperationKind.Recycle);
                 input.Validate(row.Game!);
                 if (input.Identity != identities[index])
-                    throw new FileOperationException("FileOperationFileChanged");
+                    throw new FileOperationException("Desktop.FileOperation.Errors.FileChanged");
                 string message;
                 if (request.Kind == FileOperationKind.Delete)
                 {
                     input.Delete();
-                    message = L.Get("FileOperationDeleted");
+                    message = L.Get("Desktop.FileOperation.Status.Deleted");
                 }
                 else if (request.Kind == FileOperationKind.Recycle)
                 {
                     recycle!.Recycle(source, row.Game!, identities[index]);
-                    message = L.Get("FileOperationRecycled");
+                    message = L.Get("Desktop.FileOperation.Status.Recycled");
                 }
                 else
                 {
@@ -95,12 +95,12 @@ public static class FileOperationExecutor
             string detail = error switch
             {
                 FileOperationException => error.Message,
-                System.ComponentModel.Win32Exception { NativeErrorCode: 32 or 33 } => L.Get("FileOperationFileBusy"),
+                System.ComponentModel.Win32Exception { NativeErrorCode: 32 or 33 } => L.Get("Desktop.FileOperation.Errors.FileBusy"),
                 _ => DiagnosticText.ForDesktop(error)
             };
             if (index < results.Length)
                 results[index] = new(results[index].Path, FileOperationState.Failed, detail);
-            string message = L.Format(executing ? "FileOperationExecutionStopped" : "FileOperationPreflightFailed", detail);
+            string message = L.Format(executing ? "Desktop.FileOperation.Errors.ExecutionStopped" : "Desktop.FileOperation.Errors.PreflightFailed", detail);
             return new(Array.AsReadOnly(results), message, executing);
         }
     }
@@ -116,10 +116,10 @@ public static class FileOperationExecutor
         root = WindowsDirectoryLease.Normalize(root);
         target = WindowsDirectoryLease.Normalize(target);
         if (Within(root, target) || Within(target, root))
-            throw new FileOperationException("FileOperationOverlappingRoots");
+            throw new FileOperationException("Desktop.FileOperation.Errors.OverlappingRoots");
         string physicalRoot = directories.PhysicalPath(root), physicalTarget = directories.PhysicalPath(target);
         if (Within(physicalRoot, physicalTarget) || Within(physicalTarget, physicalRoot))
-            throw new FileOperationException("FileOperationOverlappingRoots");
+            throw new FileOperationException("Desktop.FileOperation.Errors.OverlappingRoots");
         return target;
     }
 

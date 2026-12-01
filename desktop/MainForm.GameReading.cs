@@ -11,6 +11,9 @@ public sealed partial class MainForm
     private readonly TextBox excludedDirectoryInput = new() { Name = "ExcludedDirectoryInput" };
     private readonly TextBox excludedFileInput = new() { Name = "ExcludedFileInput" };
     private readonly Button loadGamePreset = MakeButton(L.Get("LoadGamePresetAction"), "LoadGamePreset");
+    private readonly Func<IEnumerable<(string Biz, string Path)>> readInstallations;
+    private readonly ComboBox detectedGames = new() { Name = "DetectedGames", DropDownStyle = ComboBoxStyle.DropDownList,
+        AccessibleName = L.Get("DetectedGamesLabel") };
     private GameIdentification? previewIdentification;
     private GameIdentification? loadedIdentification;
     private readonly HashSet<string> presetDirectories = new(StringComparer.OrdinalIgnoreCase);
@@ -37,6 +40,13 @@ public sealed partial class MainForm
         browse.Click += (_, _) => BrowseDirectory(gameRoot);
         input.Controls.Add(LabeledRow(L.Get("GameRootLabel"), gameRoot, browse));
         EnablePathDrop(gameRoot, directory: true);
+        Button detect = MakeButton(L.Get("DetectGamesAction"), "DetectGames");
+        detect.Click += async (_, _) => await DetectGamesAsync();
+        detectedGames.SelectedIndexChanged += (_, _) =>
+        {
+            if (!session.IsBusy && detectedGames.SelectedItem is InstalledGame game) gameRoot.Text = game.Path;
+        };
+        input.Controls.Add(LabeledRow(L.Get("DetectedGamesLabel"), detectedGames, detect));
         Button browseJson = MakeButton(L.Get("Button_BrowseGame"), "BrowseGameJson");
         browseJson.Click += (_, _) => BrowseFile(gameJson, json: true);
         gameJsonRow = LabeledRow(L.Get("HistoricalScanJsonLabel"), gameJson, browseJson);
@@ -169,7 +179,7 @@ public sealed partial class MainForm
         return panel;
     }
 
-    private static TableLayoutPanel LabeledRow(string label, TextBox entry, params Button[] buttons)
+    private static TableLayoutPanel LabeledRow(string label, Control entry, params Button[] buttons)
     {
         TableLayoutPanel row = PathRow(entry, buttons);
         using var layoutBatch = new LayoutBatch(row);
@@ -205,7 +215,7 @@ public sealed partial class MainForm
         };
     }
 
-    private static TableLayoutPanel PathRow(TextBox entry, params Button[] buttons)
+    private static TableLayoutPanel PathRow(Control entry, params Button[] buttons)
     {
         entry.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         var row = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
@@ -320,6 +330,27 @@ public sealed partial class MainForm
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
             or ArgumentException or NotSupportedException or System.Security.SecurityException)
         { status.Text = L.Get("ExclusionRulesExportFailed"); }
+        finally { RefreshView(); }
+    }
+
+    private async Task DetectGamesAsync()
+    {
+        if (session.IsBusy) return;
+        detectedGames.Items.Clear();
+        Task operation = session.RunAsync(() => InstalledGameDetector.Detect(readInstallations()),
+            games => detectedGames.Items.AddRange(games));
+        status.Text = L.Get("DetectingGames");
+        RefreshView();
+        try
+        {
+            await operation;
+            status.Text = detectedGames.Items.Count == 0 ? L.Get("NoDetectedGames")
+                : L.Format("DetectedGamesCount", detectedGames.Items.Count);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            status.Text = L.Get("StepFailedPrefix") + DiagnosticText.ForDesktop(error);
+        }
         finally { RefreshView(); }
     }
 

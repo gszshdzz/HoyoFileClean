@@ -7,6 +7,72 @@ namespace HoyoFileClean.Desktop.Tests;
 [Collection("Windows Forms")]
 public sealed class GameIdentificationTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DetectFillsTheRealGameDirectoryWhenTheLauncherRecordedAnAlias(bool linkIsGameRoot) => OnSta(() =>
+    {
+        string storage = CreateRoot(), aliases = CreateRoot();
+        string game = Directory.CreateDirectory(Path.Combine(storage, "Genshin Impact Game")).FullName;
+        WriteGameConfig(game);
+        File.WriteAllText(Path.Combine(game, "YuanShen.exe"), "");
+        string alias = Path.Combine(aliases, "Games");
+        Directory.CreateSymbolicLink(alias, linkIsGameRoot ? game : storage);
+        string recordedPath = linkIsGameRoot ? alias : Path.Combine(alias, "Genshin Impact Game");
+        using var form = CreateForm(out WizardSession session, () => [("hk4e_cn", recordedPath)]);
+        ComboBox installations = Find<ComboBox>(form, "DetectedGames");
+        Find<Button>(form, "DetectGames").PerformClick();
+        WaitUntil(() => !session.IsBusy);
+
+        Assert.Single(installations.Items.Cast<object>());
+        installations.SelectedIndex = 0;
+        Assert.Equal(game, Find<TextBox>(form, "GameRoot").Text);
+        ReadGamePresetAndWait(form, session);
+        Assert.True(Find<Button>(form, "ReadGame").Enabled);
+    });
+
+    [Fact]
+    public void DetectListsValidInstallationsAndOnlySelectionChangesTheRoot() => OnSta(() =>
+    {
+        string genshin = CreateRoot(), starRail = CreateRoot(), incomplete = CreateRoot();
+        WriteGameConfig(genshin);
+        File.WriteAllText(Path.Combine(genshin, "YuanShen.exe"), "");
+        File.WriteAllText(Path.Combine(starRail, "StarRail.exe"), "");
+        WriteGameConfig(incomplete);
+        string mismatched = CreateRoot();
+        WriteGameConfig(mismatched);
+        File.WriteAllText(Path.Combine(mismatched, "StarRail.exe"), "");
+        (string Biz, string Path)[] records = [("hk4e_cn", genshin), ("hk4e_cn", genshin + "\\"),
+            ("hkrpg_global", starRail), ("hk4e_cn", incomplete), ("nap_cn", starRail),
+            ("hk4e_cn", mismatched), ("bh3_cn", Path.Combine(incomplete, "missing"))];
+        using var form = CreateForm(out WizardSession session, () => records);
+        TextBox root = Find<TextBox>(form, "GameRoot");
+        ComboBox installations = Find<ComboBox>(form, "DetectedGames");
+        Button detect = Find<Button>(form, "DetectGames");
+        root.Text = incomplete;
+        Assert.False(installations.Enabled);
+        Assert.True(root.RectangleToScreen(root.ClientRectangle).Bottom <=
+            installations.RectangleToScreen(installations.ClientRectangle).Top);
+
+        detect.PerformClick();
+        WaitUntil(() => !session.IsBusy);
+        Assert.True(installations.Enabled);
+        Assert.Collection(installations.Items.Cast<object>(),
+            item => Assert.Contains("hk4e_cn", installations.GetItemText(item)),
+            item => Assert.Contains("hkrpg_global", installations.GetItemText(item)));
+        Assert.Equal(incomplete, root.Text);
+
+        installations.SelectedIndex = 1;
+        Assert.Equal(starRail, root.Text);
+        Assert.False(Find<Button>(form, "ReadGame").Enabled);
+        records = [];
+        detect.PerformClick();
+        WaitUntil(() => !session.IsBusy);
+        Assert.Empty(installations.Items);
+        Assert.Contains("未检测到", Find<Label>(form, "Status").Text);
+        Assert.Equal(starRail, root.Text);
+    });
+
     [Fact]
     public void GenshinLoadsFileExclusionsAndScanKeepsPrereadIdentification() => OnSta(() =>
     {
@@ -346,10 +412,11 @@ public sealed class GameIdentificationTests
         Assert.Empty(Find<ManifestTable>(form, "NetworkManifests").Rows.Cast<DataGridViewRow>());
     });
 
-    private static MainForm CreateForm(out WizardSession session)
+    private static MainForm CreateForm(out WizardSession session,
+        Func<IEnumerable<(string Biz, string Path)>>? readInstallations = null)
     {
         session = new WizardSession();
-        var form = new MainForm(session) { StartPosition = FormStartPosition.Manual,
+        var form = new MainForm(session, readInstallations: readInstallations) { StartPosition = FormStartPosition.Manual,
             Location = new Point(-20000, -20000), ShowInTaskbar = false, Size = new Size(800, 650) };
         form.Show();
         var outer = Assert.IsType<TableLayoutPanel>(form.Controls[0]);

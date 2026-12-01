@@ -57,9 +57,11 @@ public sealed partial class MainForm : Form
 
     internal MainForm(WizardSession session, ReferenceParser? referenceParser = null, NetworkManifestClient? networkClient = null,
         Func<IReadOnlyList<NetworkService>>? loadNetworkServices = null, Func<string, bool>? confirmPatchReference = null,
-        Func<IWin32Window, string?>? chooseExclusionOutput = null, Func<string, bool>? confirmFileOperation = null)
+        Func<IWin32Window, string?>? chooseExclusionOutput = null, Func<string, bool>? confirmFileOperation = null,
+        Func<IEnumerable<(string Biz, string Path)>>? readInstallations = null)
     {
         this.session = session;
+        this.readInstallations = readInstallations ?? InstalledGameDetector.ReadLauncherRecords;
         SuspendLayout();
         content.SuspendLayout();
         this.chooseExclusionOutput = chooseExclusionOutput ?? ChooseExclusionOutput;
@@ -124,7 +126,14 @@ public sealed partial class MainForm : Form
             cancelParsing.Enabled = false;
             status.Text = L.Get("CancellingParsing");
         };
-        gameRoot.TextChanged += (_, _) => { loadedIdentification = null; ClearPreset(); GameChanged(); };
+        gameRoot.TextChanged += (_, _) =>
+        {
+            if (detectedGames.SelectedItem is InstalledGame game && game.Path != gameRoot.Text)
+                detectedGames.SelectedIndex = -1;
+            loadedIdentification = null;
+            ClearPreset();
+            GameChanged();
+        };
         heavy.CheckedChanged += (_, _) => GameChanged();
         FormClosing += (_, args) =>
         {
@@ -300,6 +309,7 @@ public sealed partial class MainForm : Form
         execute.Text = L.Get("CompareAction");
         scanOptions.Visible = scanGameSource.Checked;
         gameJsonRow.Visible = importGameSource.Checked;
+        detectedGames.Enabled = !session.IsBusy && detectedGames.Items.Count > 0;
         heavy.Visible = scanGameSource.Checked;
         loadGamePreset.Visible = scanGameSource.Checked;
         readGame.Enabled = !session.IsBusy && (importGameSource.Checked || loadedIdentification is not null);

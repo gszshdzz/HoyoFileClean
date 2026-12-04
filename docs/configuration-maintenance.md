@@ -52,5 +52,7 @@
 ## 新游戏适配验证
 
 1. 从现有官方服务查询游戏列表和构建目录，记录各区服的完整 `biz` 与实际包标识。用程序现有流程下载、校验、解析并合并清单，再以清单中的根程序和资源路径作为识别依据。星布谷地可按需运行 `OfficialPetitPlanetCatalogAndManifests`，覆盖 `hyg_cn` 和 `hyg_global` 的官方清单，不下载游戏本体。
-2. 用正式安装目录单独核对版本、区服和预置排除。星布谷地两服共用 `PetitPlanet.exe`，区服和版本从启动器写入的 `config.ini` 读取。`Persistent` 按路径排除 `Sophon`、`Temp`、`versions`、`AssetBundle`、`GenerateAssets`、`iFix`、两个语音语言记录文件及 `AudioAssets/Windows/HotFix.pck`；语音包目录仍参与扫描。选中 `Persistent` 中的文件进行操作时，会提示该目录的热下载数据可能变化。
+2. 用正式安装目录单独核对版本、区服和预置排除。星布谷地两服共用 `PetitPlanet.exe`，区服和版本从启动器写入的 `config.ini` 读取。安装根目录的截图目录 `PhotoAlbum` 不参与扫描。`Persistent` 按路径排除 `Sophon`、`Temp`、`versions`、`AssetBundle`、`GenerateAssets`、`iFix`、`PhData`、两个语音语言记录文件及 `AudioAssets/Windows/HotFix.pck`；语音包目录仍参与扫描。选中 `Persistent` 中的文件进行操作时，会提示该目录的热下载数据可能变化。
 3. 验证识别规则能否发现本次比较所需的全部资源包。官方清单说明有哪些包可下载；本地文件可用于发现资源包，包内文件是否齐全由比较结果判断。包体识别规则不完备时维持「网络选择」，详见 [自动获取规则](automatic-manifest.md)。
+
+星布谷地各配置的核查结果与未确认项见 [2026-12-04 适配核查](history/petit-planet-adaptation-review-2026-12-04.md)。

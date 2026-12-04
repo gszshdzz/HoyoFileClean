@@ -46,7 +46,7 @@ public sealed class GameIdentifierTests
         Assert.Equal(["en-us", "game"], result.Information["package"].Values.Select(value => value.RawValue).Order());
         Assert.False(GameIdentifier.HasIncompleteRules(result));
         GameFilePreset preset = Assert.IsType<GameFilePreset>(GameIdentifier.GetFilePreset(result));
-        foreach (string directory in new[] { "PetitPlanet_Data/SDKCaches", "PetitPlanet_Data/webCaches",
+        foreach (string directory in new[] { "PhotoAlbum", "PetitPlanet_Data/SDKCaches", "PetitPlanet_Data/webCaches",
             "PetitPlanet_Data/Persistent/Sophon", "PetitPlanet_Data/Persistent/Temp", "PetitPlanet_Data/Persistent/versions",
             "PetitPlanet_Data/Persistent/AssetBundle", "PetitPlanet_Data/Persistent/GenerateAssets",
             "PetitPlanet_Data/Persistent/iFix" })
@@ -58,10 +58,19 @@ public sealed class GameIdentifierTests
         Write("", "PetitPlanet_Data/Persistent/AudioLangRecord.txt");
         Write("", "PetitPlanet_Data/Persistent/AudioAssets/Windows/HotFix.pck");
         Write("", "PetitPlanet_Data/Persistent/resource.bin");
+        Directory.CreateDirectory(Path.Combine(root, "PhotoAlbumBackup"));
+        Write("", "PhotoAlbumBackup/screenshot.png");
+        Directory.CreateDirectory(Path.Combine(root, "PetitPlanet_Data/Persistent/PhData/sample-album"));
+        Write("", "PetitPlanet_Data/Persistent/PhData/sample-album/sample-photo.cache");
+        Write("", "PetitPlanet_Data/Persistent/PhData/sample-album/sample-photo.tn");
+        Write("", "PetitPlanet_Data/Persistent/PhData/sample-album/sample-photo.up");
+        Directory.CreateDirectory(Path.Combine(root, "PetitPlanet_Data/Persistent/PhDataBackup"));
+        Write("", "PetitPlanet_Data/Persistent/PhDataBackup/resource.bin");
         FileListSnapshot scan = DirectoryScanner.Scan(root, preset.ScanDirectories, preset.ScanFiles,
             cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["PetitPlanet.exe", "PetitPlanet_Data/Persistent/AudioAssets/Windows/English(US)/External_US_1.pck",
-            "PetitPlanet_Data/Persistent/resource.bin"],
+            "PetitPlanet_Data/Persistent/PhDataBackup/resource.bin", "PetitPlanet_Data/Persistent/resource.bin",
+            "PhotoAlbumBackup/screenshot.png"],
             scan.Files.Keys.Order(StringComparer.Ordinal));
     }
 

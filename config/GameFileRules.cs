@@ -49,10 +49,11 @@ internal static class GameFileRules
             },
             ["bh3"] = new(["ldiff", "ScreenShot", "BH3_Data/SDKCaches", "BH3_Data/webCaches", "LauncherPlugins"],
                 ["config.ini", "Version.txt", "@IgnoredFiles"], ["pkg_version"]),
-            ["hyg"] = new(["PetitPlanet_Data/SDKCaches", "PetitPlanet_Data/webCaches",
+            ["hyg"] = new(["PhotoAlbum", "PetitPlanet_Data/SDKCaches", "PetitPlanet_Data/webCaches",
                 "PetitPlanet_Data/Persistent/Sophon", "PetitPlanet_Data/Persistent/Temp",
                 "PetitPlanet_Data/Persistent/versions", "PetitPlanet_Data/Persistent/AssetBundle",
-                "PetitPlanet_Data/Persistent/GenerateAssets", "PetitPlanet_Data/Persistent/iFix"],
+                "PetitPlanet_Data/Persistent/GenerateAssets", "PetitPlanet_Data/Persistent/iFix",
+                "PetitPlanet_Data/Persistent/PhData"],
                 ["config.ini", "PetitPlanet_Data/Persistent/audio_lang", "PetitPlanet_Data/Persistent/AudioLangRecord.txt",
                     "PetitPlanet_Data/Persistent/AudioAssets/Windows/HotFix.pck"])
             {

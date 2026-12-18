@@ -47,11 +47,11 @@ public sealed class LocalizationTests
     {
         string root = RepositoryRoot();
         int checkedCalls = 0;
-        foreach (string directory in new[] { "cli", "desktop", "presentation" })
+        foreach (string directory in new[] { "desktop", "presentation" })
         foreach (string file in Directory.EnumerateFiles(Path.Combine(root, directory), "*.cs"))
         {
             string source = File.ReadAllText(file);
-            foreach (Match call in Regex.Matches(source, "\\b(?:L|Text)\\.(?:Get|Format|FormatInvariant)\\(\\s*\"(?<id>[^\"]+)\""))
+            foreach (Match call in Regex.Matches(source, "\\b(?:L|Text)\\.(?:Get|Format)\\(\\s*\"(?<id>[^\"]+)\""))
             {
                 string id = call.Groups["id"].Value;
                 Assert.True(Text.Contains(id), $"{file}: {id}");
@@ -69,17 +69,17 @@ public sealed class LocalizationTests
         => Assert.Throws<MissingManifestResourceException>(() => Text.Get("not-a-real-resource-key"));
 
     [Theory]
-    [InlineData("file", "Diagnostics.Cli.InputFileMissing", "Diagnostics.Desktop.FileMissing")]
-    [InlineData("directory", "Diagnostics.Cli.InputDirectoryMissing", "Diagnostics.Desktop.DirectoryMissing")]
-    [InlineData("permission", "Diagnostics.Cli.FilePermissionDenied", "Diagnostics.Desktop.PermissionDenied")]
-    [InlineData("data", "Diagnostics.Cli.InputDataInvalid", "Diagnostics.Desktop.BatchInvalid")]
-    [InlineData("network", "Diagnostics.Shared.OfficialRequestFailed", "Diagnostics.Shared.OfficialRequestFailed")]
-    [InlineData("cancel", "Diagnostics.Cli.NetworkCancelledOrTimedOut", "Diagnostics.Desktop.NetworkCancelled")]
-    [InlineData("io", "Diagnostics.Cli.FilePublicationFailed", "Diagnostics.Desktop.IoFailed")]
-    [InlineData("argument", "Diagnostics.Cli.InvalidPathOrArgument", "Diagnostics.Desktop.ArgumentInvalid")]
-    [InlineData("unsupported", "Diagnostics.Cli.UnsupportedPathOrOperation", "Diagnostics.Desktop.ArgumentInvalid")]
-    [InlineData("unknown", "Diagnostics.Cli.ProcessingFailed", "Diagnostics.Desktop.OperationFailed")]
-    public void ErrorPresentationKeepsFrontendSpecificWording(string kind, string cliId, string desktopId)
+    [InlineData("file", "Diagnostics.Desktop.FileMissing")]
+    [InlineData("directory", "Diagnostics.Desktop.DirectoryMissing")]
+    [InlineData("permission", "Diagnostics.Desktop.PermissionDenied")]
+    [InlineData("data", "Diagnostics.Desktop.BatchInvalid")]
+    [InlineData("network", "Diagnostics.Shared.OfficialRequestFailed")]
+    [InlineData("cancel", "Diagnostics.Desktop.NetworkCancelled")]
+    [InlineData("io", "Diagnostics.Desktop.IoFailed")]
+    [InlineData("argument", "Diagnostics.Desktop.ArgumentInvalid")]
+    [InlineData("unsupported", "Diagnostics.Desktop.ArgumentInvalid")]
+    [InlineData("unknown", "Diagnostics.Desktop.OperationFailed")]
+    public void ErrorPresentationKeepsDesktopWording(string kind, string desktopId)
     {
         Exception error = kind switch
         {
@@ -94,7 +94,6 @@ public sealed class LocalizationTests
             "unsupported" => new NotSupportedException(),
             _ => new Exception()
         };
-        Assert.Equal(Text.Get(cliId), DiagnosticText.ForCli(error));
         Assert.Equal(Text.Get(desktopId), DiagnosticText.ForDesktop(error));
     }
 
@@ -112,11 +111,11 @@ public sealed class LocalizationTests
     public void ErrorLimitsAndConfigurationPathComeFromMaintenance()
     {
         Assert.Equal(Text.Format("Diagnostics.Core.ManifestCompressedSizeLimit", Maintenance.CompressedLimit / 1048576),
-            DiagnosticText.ForCli(new CoreException(CoreErrorCode.ManifestCompressedSizeLimit)));
+            DiagnosticText.DescribeCore(CoreErrorCode.ManifestCompressedSizeLimit));
         Assert.Equal(Text.Format("Diagnostics.Core.ManifestDecodedSizeLimit", Maintenance.DecodedLimit / 1048576),
-            DiagnosticText.ForCli(new CoreException(CoreErrorCode.ManifestDecodedSizeLimit)));
+            DiagnosticText.DescribeCore(CoreErrorCode.ManifestDecodedSizeLimit));
         var configuration = new CoreException(CoreErrorCode.NetworkConfigurationInvalid);
-        Assert.Equal(Text.Format("Diagnostics.Core.NetworkConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForCli(configuration));
+        Assert.Equal(Text.Format("Diagnostics.Core.NetworkConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.DescribeCore(configuration.Code));
         Assert.Equal(Text.Format("Diagnostics.Desktop.ConfigurationInvalid", Maintenance.NetworkServicesRelativePath), DiagnosticText.ForDesktop(configuration));
     }
 
@@ -126,11 +125,11 @@ public sealed class LocalizationTests
         foreach (CoreErrorCode code in Enum.GetValues<CoreErrorCode>())
         {
             var error = new CoreException(code);
-            string cli = DiagnosticText.ForCli(error), desktop = DiagnosticText.ForDesktop(error);
-            Assert.NotEqual(Text.Get("Diagnostics.Core.Unknown"), cli);
-            Assert.False(string.IsNullOrWhiteSpace(cli));
+            string core = DiagnosticText.DescribeCore(code), desktop = DiagnosticText.ForDesktop(error);
+            Assert.NotEqual(Text.Get("Diagnostics.Core.Unknown"), core);
+            Assert.False(string.IsNullOrWhiteSpace(core));
             Assert.False(string.IsNullOrWhiteSpace(desktop));
-            Assert.DoesNotContain("{0}", cli);
+            Assert.DoesNotContain("{0}", core);
             Assert.DoesNotContain("{0}", desktop);
         }
     }
@@ -174,14 +173,13 @@ public sealed class LocalizationTests
     }
 
     [Fact]
-    public void NumericFormattingStillUsesCurrentCultureAndInvariantCliProgress()
+    public void NumericFormattingUsesCurrentCulture()
     {
         CultureInfo original = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Contains("1.234", Text.Format("Cli.Output.ConversionCompleted", 1234, 0));
-            Assert.Contains("1,234", Text.FormatInvariant("Cli.Progress.Hash", 1.5, 1234, 1234, 1.5, 2.5));
+            Assert.Contains("1.234", Text.Format("Desktop.Comparison.Report.RecordedHashCount", 1234));
         }
         finally { CultureInfo.CurrentCulture = original; }
     }

@@ -79,35 +79,32 @@ jobs:
           ./tests/run-tests.ps1 -Suite All -Full
           if ($LASTEXITCODE -ne 0) { throw 'Regular tests failed.' }
 
-      - name: Build and package four downloads
+      - name: Build and package two desktop downloads
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $root = Join-Path $env:RUNNER_TEMP 'hoyofileclean-release'
           $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
-          foreach ($desktop in @($true, $false)) {
-            foreach ($bundled in @($true, $false)) {
-              $kind = if ($desktop) { 'desktop' } else { 'cli' }
-              $mode = if ($bundled) { "$kind-with-dotnet" } else { $kind }
-              $project = if ($desktop) { 'desktop/HoyoFileClean.Desktop.csproj' } else { 'HoyoFileClean.csproj' }
-              $folder = Join-Path $root $mode
-              dotnet publish $project -c Release -r win-x64 --self-contained $bundled.ToString().ToLowerInvariant() "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -p:DebugType=None -o $folder
-              Copy-Item -LiteralPath LICENSE, THIRD-PARTY-NOTICES.md -Destination $folder
-              if ($bundled) {
-                $config = Get-Content -Path (Join-Path $folder '*.runtimeconfig.json') -Raw | ConvertFrom-Json
-                foreach ($framework in $config.runtimeOptions.includedFrameworks) {
-                  $pack = "$($framework.name.ToLowerInvariant()).runtime.win-x64"
-                  $package = Join-Path $cache "$pack/$($framework.version)"
-                  $licenses = @(Get-ChildItem -LiteralPath $package -File | Where-Object { $_.Name -match 'license|third.party.notices' })
-                  if (!$licenses.Count) { throw "Missing runtime license: $pack" }
-                  $licenseFolder = Join-Path $folder "licenses/$($framework.name)"
-                  New-Item -ItemType Directory -Path $licenseFolder | Out-Null
-                  $licenses | Copy-Item -Destination $licenseFolder
-                }
+          $project = 'desktop/HoyoFileClean.Desktop.csproj'
+          foreach ($bundled in @($true, $false)) {
+            $mode = if ($bundled) { 'desktop-with-dotnet' } else { 'desktop' }
+            $folder = Join-Path $root $mode
+            dotnet publish $project -c Release -r win-x64 --self-contained $bundled.ToString().ToLowerInvariant() "-p:Version=$env:RELEASE_VERSION" -p:ContinuousIntegrationBuild=true -p:DebugType=None -o $folder
+            Copy-Item -LiteralPath LICENSE, THIRD-PARTY-NOTICES.md -Destination $folder
+            if ($bundled) {
+              $config = Get-Content -Path (Join-Path $folder '*.runtimeconfig.json') -Raw | ConvertFrom-Json
+              foreach ($framework in $config.runtimeOptions.includedFrameworks) {
+                $pack = "$($framework.name.ToLowerInvariant()).runtime.win-x64"
+                $package = Join-Path $cache "$pack/$($framework.version)"
+                $licenses = @(Get-ChildItem -LiteralPath $package -File | Where-Object { $_.Name -match 'license|third.party.notices' })
+                if (!$licenses.Count) { throw "Missing runtime license: $pack" }
+                $licenseFolder = Join-Path $folder "licenses/$($framework.name)"
+                New-Item -ItemType Directory -Path $licenseFolder | Out-Null
+                $licenses | Copy-Item -Destination $licenseFolder
               }
-              $zip = Join-Path $root "HoyoFileClean-$env:RELEASE_VERSION-win-x64-$mode.zip"
-              Compress-Archive -Path (Join-Path $folder '*') -DestinationPath $zip -CompressionLevel Optimal
             }
+            $zip = Join-Path $root "HoyoFileClean-$env:RELEASE_VERSION-win-x64-$mode.zip"
+            Compress-Archive -Path (Join-Path $folder '*') -DestinationPath $zip -CompressionLevel Optimal
           }
           "RELEASE_OUTPUT=$root" >> $env:GITHUB_ENV
 
@@ -119,7 +116,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $files = @(Get-ChildItem -LiteralPath $env:RELEASE_OUTPUT -File -Filter '*.zip')
-          $notes = 'Windows x64: with-dotnet ZIPs include .NET; smaller ZIPs require .NET 10. Each ZIP includes project and third-party licenses.'
+          $notes = 'Windows x64 desktop. The with-dotnet ZIP includes .NET. The smaller ZIP requires .NET Desktop Runtime 10. Both include project and third-party licenses.'
           if (![string]::IsNullOrWhiteSpace($env:RELEASE_MESSAGE)) {
             $notes = "$($env:RELEASE_MESSAGE)`n`n$notes"
           }

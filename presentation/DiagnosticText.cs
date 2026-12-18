@@ -1,24 +1,7 @@
 namespace HoyoFileClean.Presentation;
 
-// Shared interpretation; the front ends still own output layout and interaction.
 public static class DiagnosticText
 {
-    public static string ForCli(Exception error) => error switch
-    {
-        CoreException core => DescribeCore(core.Code),
-        FileNotFoundException => Text.Get("Diagnostics.Cli.InputFileMissing"),
-        DirectoryNotFoundException => Text.Get("Diagnostics.Cli.InputDirectoryMissing"),
-        UnauthorizedAccessException or System.Security.SecurityException => Text.Get("Diagnostics.Cli.FilePermissionDenied"),
-        ArgumentException => Text.Get("Diagnostics.Cli.InvalidPathOrArgument"),
-        NotSupportedException => Text.Get("Diagnostics.Cli.UnsupportedPathOrOperation"),
-        System.Security.Cryptography.CryptographicException => Text.Get("Diagnostics.Cli.HashCalculationFailed"),
-        InvalidDataException => Text.Get("Diagnostics.Cli.InputDataInvalid"),
-        HttpRequestException => Text.Get("Diagnostics.Shared.OfficialRequestFailed"),
-        OperationCanceledException => Text.Get("Diagnostics.Cli.NetworkCancelledOrTimedOut"),
-        IOException => Text.Get("Diagnostics.Cli.FilePublicationFailed"),
-        _ => Text.Get("Diagnostics.Cli.ProcessingFailed")
-    };
-
     public static string ForDesktop(Exception error) => error switch
     {
         CoreException { Code: CoreErrorCode.OutputExists } core => DescribeCore(core.Code),
@@ -37,7 +20,7 @@ public static class DiagnosticText
         DirectoryNotFoundException => Text.Get("Diagnostics.Desktop.DirectoryMissing"),
         UnauthorizedAccessException or System.Security.SecurityException => Text.Get("Diagnostics.Desktop.PermissionDenied"),
         InvalidDataException => Text.Get("Diagnostics.Desktop.BatchInvalid"),
-        HttpRequestException => ForCli(error),
+        HttpRequestException => Text.Get("Diagnostics.Shared.OfficialRequestFailed"),
         OperationCanceledException => Text.Get("Diagnostics.Desktop.NetworkCancelled"),
         IOException => Text.Get("Diagnostics.Desktop.IoFailed"),
         ArgumentException or NotSupportedException => Text.Get("Diagnostics.Desktop.ArgumentInvalid"),
@@ -49,7 +32,7 @@ public static class DiagnosticText
             ? new UriBuilder(url) { UserName = "", Password = "", Query = "", Fragment = "" }.Uri.AbsoluteUri
             : source;
 
-    private static string DescribeCore(CoreErrorCode code) => code switch
+    public static string DescribeCore(CoreErrorCode code) => code switch
     {
         CoreErrorCode.ManifestCompressedSizeLimit => Text.Format("Diagnostics.Core.ManifestCompressedSizeLimit", Maintenance.CompressedLimit / 1048576),
         CoreErrorCode.ManifestDecodedSizeLimit => Text.Format("Diagnostics.Core.ManifestDecodedSizeLimit", Maintenance.DecodedLimit / 1048576),

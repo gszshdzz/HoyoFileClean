@@ -32,8 +32,6 @@
 
 ## 使用方法
 
-### GUI（推荐）
-
 1. 从[Release](https://github.com/gszshdzz/HoyoFileClean/releases)下载最新版本，解压到你知道的位置（例如桌面）。双击打开`HoyoFileClean.Desktop.exe`运行
 
    > [!NOTE]
@@ -60,14 +58,6 @@
 
 9. 再次核对需要操作的文件，确认无误后进行对应操作。注意移动到回收站各个文件会作为独立条目，不便于读取和恢复。推荐选择`移动`
 
-### CLI
-
-命令、参数、示例及退出码见 [命令行说明](docs/cli.md)。
-
-> [!WARNING]
->
-> 不推荐使用CLI，开发重点在GUI部分，目前相关说明尚未完善，功能可能不齐全，参数后续可能有较大调整。
-
 ## 构建
 
 1. 需要Windows，下载并安装[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -78,25 +68,13 @@
    git clone https://github.com/gszshdzz/HoyoFileClean.git
    ```
 
-3. 在根目录打开命令行
-
-4. 构建GUI：
+3. 在仓库根目录用 PowerShell 构建桌面程序
 
    ```powershell
    dotnet build desktop\HoyoFileClean.Desktop.csproj -c Release
    ```
 
-   构建CLI：
-
-   ```
-   dotnet build HoyoFileClean.csproj -c Release
-   ```
-
-5. 产物路径：
-
-   CLI：`bin\Release\net10.0\`
-
-   GUI: `desktop\bin\Release\net10.0-windows\`
+4. 构建产物位于 `desktop\bin\Release\net10.0-windows\`
 
 ## 更多说明
 

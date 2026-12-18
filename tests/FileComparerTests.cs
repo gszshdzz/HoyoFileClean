@@ -299,61 +299,27 @@ public sealed class FileComparerTests
     }
 
     [Fact]
-    public void CliAcceptsMultipleAndRepeatedSideOptionsAndReturnsSuccessForDifferences()
+    public void MultipleAndRepeatedInputsPublishDifferences()
     {
         string a = WriteList("a", true, new ManifestFile("file", 3, Hash));
         string b = WriteList("b", true, new ManifestFile("file", 4, OtherHash));
         string extra = WriteList("extra", false, new ManifestFile("extra", 1));
 
-        var result = CliRunner.Run("compare", Output, "--b", b, "--a", a, extra, "--b", b);
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Empty(result.Error);
-        Assert.Contains("共有但不同 1", result.Output);
+        var result = FileComparer.Compare([a, extra], [b, b], Output);
+        Assert.Equal(1, result.Different);
+        Assert.Equal(1, result.OnlyA);
         Assert.Equal(1, ReadReport()["summary"]!["different"]!.GetValue<int>());
     }
 
-    [Theory]
-    [InlineData("--a")]
-    [InlineData("--unknown")]
-    [InlineData("--b")]
-    public void InvalidCliArgumentsReturnUsageError(string lastOption)
-    {
-        string input = WriteList("input", false);
-
-        var result = CliRunner.Run("compare", Output, "--a", input, "--a", input, lastOption);
-
-        Assert.Equal(2, result.ExitCode);
-        Assert.False(File.Exists(Output));
-    }
-
-    [Theory]
-    [InlineData("--a", "")]
-    [InlineData("--a", " ")]
-    [InlineData("--b", "")]
-    [InlineData("--b", " ")]
-    public void CliRejectsBlankValuesEvenWithBothSidesPresent(string option, string value)
-    {
-        string input = WriteList("input", false);
-
-        var result = CliRunner.Run("compare", Output, "--a", input, "--b", input, option, value);
-
-        Assert.Equal(2, result.ExitCode);
-        Assert.Contains("用法", result.Output);
-        Assert.Empty(result.Error);
-        Assert.False(File.Exists(Output));
-    }
-
     [Fact]
-    public void CliReportsInputConflictAsFailure()
+    public void ConflictingRepeatedInputsDoNotPublishAReport()
     {
         string a = WriteList("a", true, new ManifestFile("file", 3, Hash));
         string b = WriteList("b", true, new ManifestFile("file", 4, Hash));
 
-        var result = CliRunner.Run("compare", Output, "--a", a, b, "--b", a);
-
-        Assert.Equal(1, result.ExitCode);
-        Assert.Contains("同一侧", result.Error);
+        var error = Assert.Throws<CoreException>(() => FileComparer.Compare([a, b], [a], Output));
+        Assert.Equal(CoreErrorCode.InputConflict, error.Code);
+        Assert.Equal(b, error.Input);
         Assert.False(File.Exists(Output));
     }
 

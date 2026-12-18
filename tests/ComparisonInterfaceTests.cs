@@ -9,7 +9,7 @@ public sealed class ComparisonInterfaceTests
     private readonly string directory = Path.Combine(TestTemporaryFiles.Root, Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public void DirectCoreCallsAndCliCompatibleWriterProduceIdenticalReports()
+    public void SnapshotAndFileOverloadsProduceIdenticalReports()
     {
         string a = Write("a", new ManifestFile("file", 3));
         string b = Write("b", new ManifestFile("file", 4));

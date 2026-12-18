@@ -119,6 +119,27 @@ public sealed class NetworkManifestTests
     }
 
     [Theory]
+    [InlineData("hk4e_cn", "china", "zh-cn")]
+    [InlineData("future-game", "future-region", "future-package")]
+    public async Task NetworkConvertRefusesExistingOutputBeforeConnecting(string biz, string serviceId, string package)
+    {
+        string output = Path.Combine(TestTemporaryFiles.Root, Guid.NewGuid().ToString("N") + ".json");
+        byte[] original = "keep"u8.ToArray();
+        File.WriteAllBytes(output, original);
+        var service = serviceId == "china" ? China : new NetworkService(serviceId, "Future",
+            new Uri("https://future.example/branches"), new Uri("https://future.example/build"), "launcher");
+        int requests = 0;
+        using HttpClient http = Client(_ => { requests++; return Json("{}"); });
+
+        var error = await Assert.ThrowsAsync<CoreException>(() => new NetworkManifestClient(http)
+            .ConvertAsync(service, biz, null, output, package, TestContext.Current.CancellationToken));
+
+        Assert.Equal(CoreErrorCode.OutputExists, error.Code);
+        Assert.Equal(0, requests);
+        Assert.Equal(original, File.ReadAllBytes(output));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]

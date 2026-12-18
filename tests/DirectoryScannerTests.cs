@@ -64,6 +64,22 @@ public sealed class DirectoryScannerTests
     }
 
     [Fact]
+    public void ScanRoundTripsChineseAndEmojiPaths()
+    {
+        string root = Path.Combine(directory, "游戏🎮");
+        string output = Path.Combine(directory, "清单🎮.json");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "资源🎮.bin"), "abc");
+
+        ScanSummary summary = DirectoryScanner.Scan(root, output, cancellationToken: TestContext.Current.CancellationToken);
+        FileListSnapshot snapshot = FileComparer.ReadInputs([output]);
+
+        Assert.Equal((1, 3L), (summary.FileCount, summary.TotalSize));
+        Assert.Equal(root, Assert.Single(snapshot.Sources).Scan!.Root);
+        Assert.Equal(new ManifestFile("资源🎮.bin", 3, null), Assert.Single(snapshot.Files.Values));
+    }
+
+    [Fact]
     public void EmptyDirectoryProducesAnEmptyLocalFileList()
     {
         Directory.CreateDirectory(Root);
@@ -320,7 +336,7 @@ public sealed class DirectoryScannerTests
     }
 
     [Fact]
-    public void CliAcceptsRepeatedExclusionsAndWarnsAboutSkippedLinks()
+    public void MultipleExclusionsPreserveSkippedLinkDetails()
     {
         WriteFile("keep.bin", "abc");
         WriteFile("skip/ignored.bin", "abc");
@@ -329,43 +345,11 @@ public sealed class DirectoryScannerTests
         WriteFile("also-ignored.bin", "abc");
         File.CreateSymbolicLink(Path.Combine(Root, "broken.bin"), Path.Combine(directory, "missing.bin"));
 
-        var result = CliRunner.Run("scan", Root, Output,
-            "--exclude-dir", "skip", "--exclude-dir", "other-skip",
-            "--exclude-file", "ignored.bin", "--exclude-file", "also-ignored.bin");
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains("扫描完成", result.Output);
-        Assert.Contains("警告", result.Error);
-        Assert.Contains("未跟随", result.Error);
-        Assert.Contains("broken.bin", result.Error);
+        var result = DirectoryScanner.Scan(Root, Output, ["skip", "other-skip"], ["ignored.bin", "also-ignored.bin"],
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal("broken.bin", Assert.Single(result.SkippedLinks));
         using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(Output));
         Assert.Equal(new[] { "keep.bin" }, FilePaths(json.RootElement));
-    }
-
-    [Theory]
-    [InlineData("--unknown", "entry.bin")]
-    [InlineData("--exclude-dir", null)]
-    [InlineData("--exclude-dir", "--exclude-file")]
-    [InlineData("--exclude-dir", "")]
-    [InlineData("--exclude-dir", " ")]
-    [InlineData("--exclude-file", null)]
-    [InlineData("--exclude-file", "")]
-    [InlineData("--exclude-file", " ")]
-    [InlineData("--hash", "unexpected-value")]
-    public void InvalidCliOptionsReturnUsageError(string option, string? value)
-    {
-        WriteFile("keep.bin", "abc");
-        var arguments = new List<string> { "scan", Root, Output, option };
-        if (value is not null)
-        {
-            arguments.Add(value);
-        }
-
-        var result = CliRunner.Run(arguments.ToArray());
-
-        Assert.Equal(2, result.ExitCode);
-        Assert.Contains("用法", result.Output);
-        AssertNoResult();
     }
 
     [Theory]
@@ -548,49 +532,20 @@ public sealed class DirectoryScannerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CliAcceptsGroupedExclusionsAndKeepsRedirectedOutputQuiet(bool computeHashes)
+    public void MultipleExclusionsApplyWithAndWithoutHashes(bool computeHashes)
     {
         WriteFile("keep.bin", "abc");
         WriteFile("skip/ignored.bin", "abc");
         WriteFile("other-skip/ignored.bin", "abc");
         WriteFile("ignored.bin", "abc");
         WriteFile("also-ignored.bin", "abc");
-        var arguments = new List<string> { "scan", Root, Output,
-            "--exclude-dir", "skip", "other-skip", "--exclude-file", "ignored.bin", "also-ignored.bin" };
-        if (computeHashes)
-        {
-            arguments.Add("--hash");
-        }
-
-        var result = CliRunner.Run(arguments.ToArray());
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains(computeHashes ? "重扫描完成" : "轻扫描完成", result.Output);
-        Assert.DoesNotContain("哈希进度", result.Output);
+        DirectoryScanner.Scan(Root, Output, ["skip", "other-skip"], ["ignored.bin", "also-ignored.bin"], computeHashes,
+            cancellationToken: TestContext.Current.CancellationToken);
         using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(Output));
         Assert.Equal(new[] { "keep.bin" }, FilePaths(json.RootElement));
         Assert.Equal(computeHashes, json.RootElement.TryGetProperty("hashAlgorithm", out _));
         Assert.Equal(computeHashes,
             Assert.Single(json.RootElement.GetProperty("files").EnumerateArray()).TryGetProperty("hash", out _));
-    }
-
-    [Theory]
-    [InlineData(32, 0)]
-    [InlineData(32, 80)]
-    [InlineData(80, 32)]
-    [InlineData(1, 80)]
-    [InlineData(0, 0)]
-    [InlineData(120, 120)]
-    public void ProgressDisplayFitsTheWindowIncludingClearingOldText(int columns, int previousWidth)
-    {
-        var value = new ScanProgress(10000, 20000, 1234567890, 2469135780);
-
-        string line = ProgressDisplay.Format(value, previousWidth, columns);
-
-        Assert.StartsWith("\r", line);
-        Assert.DoesNotContain("\n", line);
-        Assert.True(line.Length - 1 <= Math.Max(0, columns - 1), "进度与清尾填充不能占满或超过终端列宽。");
-        Assert.All(line.Skip(1), character => Assert.InRange(character, ' ', '~'));
     }
 
     private string WriteFile(string relative, string content)

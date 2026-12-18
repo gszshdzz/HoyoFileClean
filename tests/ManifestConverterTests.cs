@@ -269,7 +269,7 @@ public sealed class ManifestConverterTests
     }
 
     [Fact]
-    public void OverflowingTotalSizeReturnsCliErrorWithoutOutput()
+    public void OverflowingTotalSizeIsRejectedWithoutOutput()
     {
         string input = CreateInput(new SophonManifestProto
         {
@@ -280,10 +280,9 @@ public sealed class ManifestConverterTests
             }
         });
         string output = Path.Combine(directory, "files.json");
-        var result = CliRunner.Run("convert", input, output);
-
-        Assert.Equal(1, result.ExitCode);
-        Assert.Contains("总大小超过", result.Error);
+        var error = Assert.Throws<CoreException>(() => ManifestConverter.Convert(input, output));
+        Assert.Equal(CoreErrorCode.TotalSizeOverflow, error.Code);
+        Assert.IsType<OverflowException>(error.InnerException);
         Assert.False(File.Exists(output));
     }
 

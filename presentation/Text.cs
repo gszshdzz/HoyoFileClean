@@ -41,6 +41,4 @@ public static class Text
     public static string Format(string id, params object?[] values)
         => string.Format(CultureInfo.CurrentCulture, Get(id), values);
 
-    public static string FormatInvariant(string id, params object?[] values)
-        => string.Format(CultureInfo.InvariantCulture, Get(id), values);
 }

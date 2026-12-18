@@ -16,7 +16,7 @@
 | 展示配置 | `config/PresentationOptions.cs` | 默认语言和官方 branch 的包类型映射；只定义数据。 |
 | 语言文字 | `presentation/Languages/zh-CN.json` | 使用字符串 ID，不维护手工 ID 枚举，不以文案判断状态。 |
 | 官方协议／网络结果 | `core/Models/OfficialProtocol.cs`、`NetworkModels.cs` | 字段映射、协议数值及可信下载来源标记。 |
-| 持久化结构 | `core/Models/FileDocuments.cs` | 清单、报告、排除规则；见 [数据格式](cli.md#数据格式)。 |
+| 持久化结构 | `core/Models/FileDocuments.cs` | 清单、报告、排除规则见 [数据格式](data-formats.md)。 |
 | protobuf | `Protos/Sophon.proto` | 保留字段编号及 [来源许可](../THIRD-PARTY-NOTICES.md)。 |
 
 语言资源嵌入程序，按界面语言查找，缺少翻译回退默认语言；目前仅简体中文，无语言切换控件。官方标识、文件名和路径不翻译；Windows 自带对话框语言由系统管理。
@@ -24,7 +24,7 @@
 语言 ID 使用点分层级：`归属.功能[.子组].含义`，每段以大写英文字母开头。JSON 保持一层，每条写完整 ID，并按 ID 的字符顺序排序，让同组文案相邻，也方便在代码和配置中搜索完整 ID。
 
 - `Desktop` 按向导页面或功能归类，例如 `Desktop.Scan.Exclusions.ImportFailed`；页面共享文案放入 `Desktop.Common` 或所属的共享功能组。
-- `Cli` 按帮助、输出、进度等用途归类，例如 `Cli.Help.Scan`；`Diagnostics` 按核心、CLI、桌面或共享来源归类，例如 `Diagnostics.Core.OutputExists`。
+- `Diagnostics` 按核心、桌面或共享来源归类，例如 `Diagnostics.Core.OutputExists`。
 - 跨入口的格式和业务展示按所属功能归类，例如 `Common.FileSize.Units.MB`、`Identification.Labels.Version`、`Reference.Services.China`。
 
 新增文案先找现有组和含义相同的 ID；仅中文碰巧相同的文案可保留独立 ID。改名时同步更新代码、配置和其他语言文件中的引用，并运行 `LocalizationTests` 检查 ID 和格式占位符。
@@ -32,8 +32,8 @@
 ## 分层与复用
 
 - `core/`：转换、扫描、读取校验、比较和安全写出；不依赖控制台或 Windows Forms。主动校验使用 `CoreException` 的错误码及上下文，底层原因保留，不能直接作为用户文案。
-- `cli/`：参数、退出码、终端输出与进度；`desktop/`：原生向导、页面状态和列表。两者直接调用 core，GUI 不启动或解析 CLI。
-- `presentation/`：语言加载、错误解释和来源网址脱敏，单向依赖 core；CLI／GUI 保留各自展示方式，不打印调用栈或原始异常文字。
+- `desktop/` 负责原生向导、页面状态和列表，直接调用 core。
+- `presentation/` 负责语言加载、错误解释和来源网址脱敏，单向依赖 core。界面不打印调用栈或原始异常文字。
 - 两类识别共用 `IdentificationEvaluator`，只保留输入读取差异；两份配置独立，不按检测 ID 关联。
 - `ReferenceInput` 保留本地路径或原始网络包，不通过 URL 反查包；不同包可共用官方地址。`ReferenceParseBatch.GetSnapshot()` 统一保证整批成功才可推进。
 - `FileEntryRules` 共用文件大小、MD5 和路径规范化；格式、集合冲突、总量限制及错误优先级由各入口保留。多输入只在比较模块中合并，不另建组合格式或模块。
